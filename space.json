@@ -1,0 +1,8 @@
+{
+  "description": "A standalone navigable database and visual world-map utility for tracking ILY areas, zones, stages, scenes, beats, states, items, routes, implemented content and planned content, with editing and instruction export.",
+  "entry": "client/dist/index.html",
+  "name": "ILY Atlas",
+  "platformVersion": 33,
+  "runtime": "typescript",
+  "slug": "ily-progression-atlas"
+}

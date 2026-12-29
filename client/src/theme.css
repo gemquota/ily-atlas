@@ -1,0 +1,33 @@
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
+
+@theme {
+  --text-xs: 12px; --text-xs--line-height: 16px;
+  --text-sm: 14px; --text-sm--line-height: 20px;
+  --text-base: 16px; --text-base--line-height: 24px;
+  --text-lg: 18px; --text-lg--line-height: 28px;
+  --text-xl: 20px; --text-xl--line-height: 28px;
+  --text-2xl: 24px; --text-2xl--line-height: 32px;
+  --text-3xl: 30px; --text-3xl--line-height: 36px;
+}
+:root {
+  color-scheme: light dark;
+  --bg: #fff0f6; --surface: #fff8fb; --surface2: #ffe3ef; --text: #38102a; --dim: #8a5570;
+  --border: #f3c3d8; --accent: #e91e7f; --on-accent: #ffffff; --radius: 14px;
+  --gold: #b97d10; --mint: #0a7d5f; --violet: #6d4fc2; --red: #c62828; --chart: #ffe9f3;
+  --space-surface: var(--surface); --space-surface-alt: var(--surface2); --space-muted: var(--dim);
+  --space-border: var(--border); --space-accent: var(--accent);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #140812; --surface: #22101d; --surface2: #2e1628; --text: #ffeef6; --dim: #c9a3b8;
+    --border: #4a2440; --accent: #ff4d8d; --on-accent: #2b0718;
+    --gold: #ffc24d; --mint: #5ee8c0; --violet: #a78bfa; --red: #ff7a7a; --chart: #1a0a17;
+  }
+}
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+  body { background: var(--bg); }
+}
+.font-atlas { font-family: "Iowan Old Style", Palatino, Georgia, serif; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
