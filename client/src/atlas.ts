@@ -92,6 +92,41 @@ export const STATUS_META: Record<string,{color:string;shape:string;short:string}
 export const statusMeta = (s:string)=>STATUS_META[s] ?? {color:"#fb923c",shape:"?",short:s};
 export const isImplemented = (s:string)=>s.startsWith("implemented");
 export const isPlanned = (s:string)=>["planned-approved","planned-proposed","requested","draft","ready"].includes(s);
+/* ---------------- Evidence-Based Completion Audit (2026-12-29) ---------------- */
+export const AUDIT_SUMMARY = {
+  corePct: 77,
+  pearlPct: 35,
+  systemsPct: 50,
+  optionalPct: 0,
+  totalPct: 40,
+  plannedZeroCount: 10,
+  trackedTotal: 23,
+  ilyDevRef: "95b33d96",
+  atlasRef: "bf36d03b",
+} as const;
+
+export function completionPctOf(r:Rec):number|null{
+  const raw=r.extra?.completionPct;
+  if(typeof raw==="number"&&Number.isFinite(raw)) return Math.max(0,Math.min(100,Math.round(raw)));
+  if(r.tags?.includes("planned-0")) return 0;
+  return null;
+}
+
+export function isZeroPlanned(r:Rec):boolean{
+  const pct=completionPctOf(r);
+  return pct===0;
+}
+
+export function completionColor(pct:number):string{
+  if(pct>=100) return "#059669";
+  if(pct>0) return "#d97706";
+  return "#64748b";
+}
+
+export function auditEvidenceOf(r:Rec):string{
+  return typeof r.extra?.auditEvidence==="string" ? r.extra.auditEvidence : "";
+}
+
 
 export const blankRecord = (type="Scene", parent?:Rec):Rec=>({
   id:`${type.toLowerCase().replace(/[^a-z]+/g,"-")}-${Date.now().toString(36)}`, type,

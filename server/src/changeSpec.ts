@@ -547,6 +547,118 @@ export function applyChangeSpecToData(
     if (!r.role && r.type === "Note/Instruction") r.role = "system";
   }
 
+  /* ---- Section 8.5b: Verified completion audit (Ily-dev 95b33d96 / ILY-Atlas bf36d03b) ---- */
+  const AUDIT_META: Record<string, { pct: number; group: "core" | "pearl" | "systems" | "optional"; status: string; evidence: string }> = {
+    "transit-0-opening-revelation": { pct: 90, group: "core", status: "implemented-unverified",
+      evidence: "Ily-dev 95b33d96: Intro.tsx, approachParticles.ts (+333/-41), TapCombo.tsx. Dark World stays implemented-unverified per darkRoomReport.ts (moto g57 finger check & transient ripple visual check owed)." },
+    "stage-1-surgery-cp": { pct: 85, group: "core", status: "implemented-unverified",
+      evidence: "Ily-dev 95b33d96: Intro.tsx (flatline hits: 4), surgeryGuidance.tsx (466 lines). Needs device verification." },
+    "checkpoint-1-surgery-lock": { pct: 90, group: "core", status: "implemented-unverified",
+      evidence: "Ily-dev 95b33d96: drizzle/0009_checkpoint_and_house_journey.sql, schema.ts (astralJourney.checkpoint), Intro.tsx localStorage 'ily-checkpoint'." },
+    "transit-1-astral-fork": { pct: 85, group: "core", status: "implemented-unverified",
+      evidence: "Ily-dev 95b33d96: astralJourney.ts (339 lines; ASTRAL_TOTAL_TAPS=160, ASTRAL_FORK_STEP=84), drizzle/0008." },
+    "transit-1a-rose": { pct: 75, group: "core", status: "in-progress/building",
+      evidence: "Ily-dev 95b33d96: astralJourney.ts (FORK_INFO.rose, ASTRAL_BRANCH_TAPS=50)." },
+    "stage-2a-planet-house-lab": { pct: 80, group: "core", status: "in-progress/building",
+      evidence: "Ily-dev 95b33d96: HouseJourney.tsx (446 lines; 9 rooms / 37 min taps incl. Lab Shrink Ray). Basement exit transition partial." },
+    "stage-3a-terrarium-wonderland": { pct: 35, group: "core", status: "in-progress/building",
+      evidence: "Ily-dev 95b33d96: terrarium room (4 min taps) in HouseJourney.tsx; 0 files match 'wonderland'." },
+    "transit-1b-pearl": { pct: 70, group: "pearl", status: "in-progress/building",
+      evidence: "Ily-dev 95b33d96: astralJourney.ts (FORK_INFO.pearl, ASTRAL_BRANCH_TAPS=50). Arrival resolve scene still proposed." },
+    "stage-2b-wasteland": { pct: 0, group: "pearl", status: "planned-proposed",
+      evidence: "Ily-dev 95b33d96: 0 files match 'wasteland' (0% Planned)." },
+    "system-reload-persistence": { pct: 75, group: "systems", status: "in-progress/building",
+      evidence: "Ily-dev 95b33d96: drizzle/0003-0009 + localStorage. Full Revelation/mid-surgery reload audit still pending." },
+    "system-reset-lines": { pct: 95, group: "systems", status: "implemented-unverified",
+      evidence: "Ily-dev 95b33d96: openingNarration.ts (619 lines; all 21 sets 24→4 lines + triple-30 decay 280→19)." },
+    "system-star-v1-view-map": { pct: 60, group: "systems", status: "in-progress/building",
+      evidence: "Ily-dev 95b33d96: StarMap.tsx (742 lines) built; post-Astral gating explicitly deferred in vD:0.19.2." },
+    "system-star-v2-fast-travel": { pct: 25, group: "systems", status: "in-progress/building",
+      evidence: "Ily-dev 95b33d96: travellingId state in StarMap.tsx; 0 files match 'fast-travel'." },
+    "item-collection-book": { pct: 0, group: "systems", status: "planned-proposed",
+      evidence: "Ily-dev 95b33d96: 0 files match 'book' or 'collection' (0% Planned)." },
+    "system-retention-loop": { pct: 45, group: "systems", status: "in-progress/building",
+      evidence: "Ily-dev 95b33d96: BEATS[].coupon wired in content.ts; 0 files match 'quiz'." },
+    "stage-rhythm-puzzle": { pct: 0, group: "optional", status: "planned-proposed",
+      evidence: "Ily-dev 95b33d96: no dedicated Rhythm Puzzle module (0% Planned)." },
+    "stage-robot-platformer": { pct: 0, group: "optional", status: "planned-proposed",
+      evidence: "Ily-dev 95b33d96: 0 files match 'robot' or 'cupid' (0% Planned)." },
+    "transit-2-glass-tide": { pct: 0, group: "optional", status: "planned-proposed",
+      evidence: "Ily-dev 95b33d96: 0 files match 'glass tide' (0% Planned)." },
+    "stage-echo-corridor": { pct: 0, group: "optional", status: "planned-proposed",
+      evidence: "Ily-dev 95b33d96: 0 files match 'echo corridor' (0% Planned)." },
+    "stage-radio-static": { pct: 0, group: "optional", status: "planned-proposed",
+      evidence: "Ily-dev 95b33d96: 0 files match 'radio static' (0% Planned)." },
+    "stage-orbit-garden": { pct: 0, group: "optional", status: "planned-proposed",
+      evidence: "Ily-dev 95b33d96: 0 files match 'orbit garden' (0% Planned)." },
+    "stage-paper-boat": { pct: 0, group: "optional", status: "planned-proposed",
+      evidence: "Ily-dev 95b33d96: 0 files match 'paper boat' (0% Planned)." },
+    "transit-3-night-skyline": { pct: 0, group: "optional", status: "planned-proposed",
+      evidence: "Ily-dev 95b33d96: 0 files match 'night skyline' (0% Planned)." },
+  };
+  const AUDIT_PLACEHOLDERS: (Partial<SpecRec> & { id: string; type: string; title: string })[] = [
+    { id: "transit-0-opening-revelation", type: "Stage", title: "Transit 0 — Opening Approach + Revelation", role: "transit", stage: "Transit 0", order: 10, tags: ["transit", "cut-line-a", "core-spine"] },
+    { id: "stage-1-surgery-cp", type: "Stage", title: "Stage 1 — Surgery", role: "stage", stage: "Stage 1", order: 20, tags: ["stage", "cut-line-a", "core-spine"] },
+    { id: "checkpoint-1-surgery-lock", type: "Checkpoint", title: "Checkpoint 1 — Post-Surgery Lock", role: "unlock", stage: "Stage 1", order: 25, tags: ["checkpoint", "reload-contract", "cut-line-a"] },
+    { id: "transit-1-astral-fork", type: "Crossroad", title: "Transit 1 — Astral Plane (Fork Choice)", role: "transit", stage: "Transit 1", order: 30, tags: ["transit", "fork", "cut-line-a"] },
+    { id: "transit-1a-rose", type: "Stage", title: "Transit 1A — Rose Fork", role: "transit", stage: "Transit 1A", order: 40, tags: ["transit", "rose", "cut-line-a"] },
+    { id: "stage-2a-planet-house-lab", type: "Stage", title: "Stage 2A — Tiny Planet House / Kafka House + Lab", role: "stage", stage: "Stage 2A", order: 50, tags: ["stage", "rose", "cut-line-a"] },
+    { id: "transit-1b-pearl", type: "Stage", title: "Transit 1B — Pearl Fork", role: "transit", stage: "Transit 1B", order: 45, tags: ["transit", "pearl", "cut-line-b"] },
+    { id: "system-reload-persistence", type: "System", title: "Exact-Phase Reload Persistence Contract", role: "system", stage: "Core systems", order: 495, tags: ["system", "reload-contract"] },
+    { id: "system-reset-lines", type: "System", title: "Shrinking Reset Lines (24 → 4, Reset 0–20)", role: "system", stage: "Core systems", order: 496, tags: ["system", "narration"] },
+    { id: "system-star-v1-view-map", type: "System", title: "★ Star v1 — View-Only Map", role: "unlock", stage: "Diegetic menu", order: 504, parentId: "system-diegetic-menu", tags: ["system", "menu", "star"] },
+    { id: "system-star-v2-fast-travel", type: "System", title: "★ Star v2 — Fast Travel Hub", role: "unlock", stage: "Diegetic menu", order: 505, parentId: "system-diegetic-menu", tags: ["system", "menu", "star", "fast-travel"] },
+  ];
+  for (const ap of AUDIT_PLACEHOLDERS) {
+    const meta = AUDIT_META[ap.id]!;
+    upsertNew(blank({
+      ...ap, status: meta.status,
+      summary: `${SPEC} audit placeholder (${meta.pct}%).`,
+      verification: meta.evidence,
+      extra: { completionPct: meta.pct, auditGroup: meta.group, auditEvidence: meta.evidence, chapterId: ap.id },
+    }));
+  }
+  for (const [id, meta] of Object.entries(AUDIT_META)) {
+    const r = get(id);
+    if (!r) continue;
+    r.extra = {
+      ...(r.extra ?? {}),
+      completionPct: meta.pct,
+      auditGroup: meta.group,
+      auditEvidence: meta.evidence,
+    };
+    if (meta.pct === 0) addTags(r, "planned-0");
+    if (!r.verification.includes("Ily-dev 95b33d96")) {
+      r.verification = r.verification ? `${r.verification}\n${meta.evidence}` : meta.evidence;
+    }
+  }
+  const AUDIT_EDGES: SpecEdge[] = [
+    { id: "e-prog-t0-s1", fromId: "transit-0-opening-revelation", toId: "stage-1-surgery-cp", kind: "route-to", label: "A→B", status: "planned-approved" },
+    { id: "e-prog-s1-t1", fromId: "stage-1-surgery-cp", toId: "transit-1-astral-fork", kind: "route-to", label: "B→A", status: "planned-approved" },
+    { id: "e-cp1-guards-s1", fromId: "checkpoint-1-surgery-lock", toId: "stage-1-surgery-cp", kind: "checkpoint-for", label: "CP1 lock", status: "planned-approved" },
+    { id: "e-fork-t1-rose", fromId: "transit-1-astral-fork", toId: "transit-1a-rose", kind: "branch-of", label: "Rose Fork", status: "planned-approved" },
+    { id: "e-fork-t1-pearl", fromId: "transit-1-astral-fork", toId: "transit-1b-pearl", kind: "branch-of", label: "Pearl Fork", status: "planned-proposed" },
+    { id: "e-prog-t1a-s2a", fromId: "transit-1a-rose", toId: "stage-2a-planet-house-lab", kind: "route-to", label: "Rose A→B", status: "planned-approved" },
+    { id: "e-prog-s2a-s3a", fromId: "stage-2a-planet-house-lab", toId: "stage-3a-terrarium-wonderland", kind: "route-to", label: "Lab exit", status: "planned-approved" },
+    { id: "e-prog-t1b-s2b", fromId: "transit-1b-pearl", toId: "stage-2b-wasteland", kind: "route-to", label: "Pearl A→B", status: "planned-proposed" },
+    { id: "e-unlock-astral-star1", fromId: "transit-1-astral-fork", toId: "system-star-v1-view-map", kind: "unlocks", label: "post-Astral", status: "planned-approved" },
+    { id: "e-unlock-star1-star2", fromId: "system-star-v1-view-map", toId: "system-star-v2-fast-travel", kind: "unlocks", label: "upgrade", status: "planned-approved" },
+    { id: "e-unlock-lab-star2", fromId: "stage-2a-planet-house-lab", toId: "system-star-v2-fast-travel", kind: "unlocks", label: "post-Lab", status: "planned-approved" },
+    { id: "e-unlock-cube-book", fromId: "stage-2a-planet-house-lab", toId: "item-collection-book", kind: "unlocks", label: "3D book", status: "planned-approved" },
+    { id: "e-unlock-quiz-book", fromId: "system-retention-loop", toId: "item-collection-book", kind: "unlocks", label: "3–5 answers", status: "planned-approved" },
+    { id: "e-ft-star2-s2b", fromId: "system-star-v2-fast-travel", toId: "stage-2b-wasteland", kind: "shortcut-to", label: "Fast Travel", status: "planned-proposed" },
+  ];
+  for (const ae of AUDIT_EDGES) upsertEdge(ae);
+  for (const oid of [
+    "stage-rhythm-puzzle", "stage-robot-platformer", "transit-2-glass-tide", "stage-echo-corridor",
+    "stage-radio-static", "stage-orbit-garden", "stage-paper-boat", "transit-3-night-skyline",
+  ]) {
+    upsertEdge({
+      id: `e-ft-star2-${oid}`, fromId: "system-star-v2-fast-travel", toId: oid,
+      kind: "shortcut-to", label: "Fast Travel spoke", status: "planned-proposed",
+    });
+  }
+
   /* ---- Section 8.6: verification checks ---- */
   const m = byId();
   const broken = edges.filter((e) => !m.has(e.fromId) || !m.has(e.toId));

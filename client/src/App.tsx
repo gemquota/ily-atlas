@@ -7,6 +7,7 @@ import { actionFields } from "@hatch/space-sdk/fields" with { type: "macro" };
 import type { Actions } from "../../server/src/actions";
 const FIELDS = actionFields<typeof Actions>();
 import { TYPES, STATUSES, ROLES, EDGE_KINDS, statusMeta, isImplemented, isPlanned, blankRecord, TEMPLATES,
+  AUDIT_SUMMARY, completionPctOf, isZeroPlanned, completionColor, auditEvidenceOf,
   pathOf, recordsToMarkdown, diffMarkdown, parseMarkdown, download, copyText,
   TYPE_DEFS, displayType, WHERE_AXIS, ORDER_AXIS, STAGE_COLORS, AREA_COLORS, taxonomyIssues, layoutValidation, duplicateReport,
   trailSequence, spurSequence, isGameplayRecord, conceptGroupOf, CONCEPT_GROUPS, CONCEPT_GROUP_DEFS,
@@ -95,6 +96,7 @@ export function App(){
   const [showLegend,setShowLegend]=useState(false);
   const [confirmDedupeTop,setConfirmDedupeTop]=useState(false);
   const [showFilters,setShowFilters]=useState(false);
+  const [zeroOnly,setZeroOnly]=useState(false);
   /* Controls drawer: the map is fullscreen and every control lives in
    * a drawer that starts minimized to a tab on the map's edge (left on
    * larger screens, bottom on phones). Opening it pushes the map
@@ -150,10 +152,11 @@ export function App(){
     if(typeFilter&&r.type!==typeFilter) return false;
     if(roleFilter&&r.role!==roleFilter) return false;
     if(tagFilter&&!r.tags.join(" ").toLowerCase().includes(tagFilter.toLowerCase())) return false;
+    if(zeroOnly&&!isZeroPlanned(r)) return false;
     if(search){ const hay=`${r.id} ${r.title} ${r.type} ${displayType(r.type)} ${r.status} ${r.role} ${r.stage} ${r.summary} ${r.notes} ${r.tags.join(" ")} ${pathOf(r,byId)}`.toLowerCase();
       if(!search.toLowerCase().split(/\s+/).every(w=>hay.includes(w))) return false; }
     return true;
-  }),[records,search,statusFilter,areaFilter,stageFilter,typeFilter,tagFilter,roleFilter,byId]);
+  }),[records,search,statusFilter,areaFilter,stageFilter,typeFilter,tagFilter,roleFilter,zeroOnly,byId]);
   const mapRecords=useMemo(()=>filtered.filter(r=>{
     if(!isGameplayRecord(r)) return false;
     const layerOk=LAYERS.some(([n,types])=>layers[n]&&types.includes(r.type));
@@ -194,6 +197,7 @@ export function App(){
       <div className="px-3 py-2 flex flex-wrap items-center gap-2">
         <span className="font-atlas text-lg font-bold text-[var(--accent)]">✦ ILY Atlas</span>
         <span className="text-xs text-[var(--dim)]">{records.length} records · {edges.length} edges · {records.filter(r=>isImplemented(r.status)).length} implemented · {records.filter(r=>r.status==="in-progress/building").length} building · {records.filter(r=>isPlanned(r.status)).length} planned{staged.length?` · ${staged.length} staged`:""}</span>
+        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--surface2)]">Audit {AUDIT_SUMMARY.ilyDevRef}: Core {AUDIT_SUMMARY.corePct}% · Pearl {AUDIT_SUMMARY.pearlPct}% · Sys {AUDIT_SUMMARY.systemsPct}% · Opt {AUDIT_SUMMARY.optionalPct}% · Total {AUDIT_SUMMARY.totalPct}% ({AUDIT_SUMMARY.plannedZeroCount}/{AUDIT_SUMMARY.trackedTotal} at 0%)</span>
         <div className="flex gap-1 ml-auto flex-wrap">
           <button aria-label="Undo" className="btn" onClick={()=>undo.mutate(undefined as never)}>↩ Undo</button>
           <button aria-label="Redo" className="btn" onClick={()=>redo.mutate(undefined as never)}>↪ Redo</button>
@@ -218,6 +222,7 @@ export function App(){
       <div ref={(el)=>setMapSlot(el)}/>
       <div className="px-3 pb-2 flex flex-wrap gap-2">
         <button aria-label="Toggle filters" aria-pressed={showFilters} className={"btn "+(showFilters?"btn-on":"")} onClick={()=>setShowFilters(!showFilters)}>Filters</button>
+        <button aria-label="Filter 0% Planned items" aria-pressed={zeroOnly} className={"btn "+(zeroOnly?"btn-on":"")} onClick={()=>setZeroOnly(!zeroOnly)}>0% Planned</button>
         <input aria-label="Search records" placeholder="Search title, id, notes, tags…" value={search}
           onChange={e=>setSearch(e.target.value)} className="inp flex-1 min-w-40"/>
         <select aria-label="Filter by type" className={"inp "+(showFilters?"":"hidden")} value={typeFilter} onChange={e=>setTypeFilter(e.target.value)}>
@@ -1709,7 +1714,21 @@ function Inspector(p:{record:Rec;records:Rec[];edges:Edge[];byId:Map<string,Rec>
                 <span aria-hidden className="text-[var(--dim)]">›</span></span>)}
               <span className="text-xs font-bold" title={`${displayType(draft.type)} — ${TYPE_DEFS[draft.type]??""}`}>{displayType(draft.type)}: {draft.title}</span>
             </nav>:null; })()}
-        <StatusChip status={draft.status}/></div>
+        <StatusChip status={draft.status}/>
+        {(()=>{const pct=completionPctOf(draft); const ev=auditEvidenceOf(draft); if(pct===null&&!ev) return null;
+          const col=pct!==null?completionColor(pct):"var(--dim)";
+          return <div className="mt-2 rounded-lg border border-[var(--border)] p-2 text-xs" style={{background:"var(--surface2)"}}>
+            {pct!==null&&<>
+              <div className="flex items-center justify-between font-bold mb-1">
+                <span>Audit completion</span>
+                <span style={{color:col}}>{pct}% · {pct>=100?"Built":pct>0?"In Progress":"0% Planned"}</span>
+              </div>
+              <div className="w-full h-1.5 rounded-full overflow-hidden mb-1.5" style={{background:"var(--border)"}}>
+                <div className="h-full rounded-full" style={{width:`${pct}%`,background:col}}/>
+              </div>
+            </>}
+            {ev&&<p className="text-[11px] leading-snug text-[var(--dim)]"><b>Evidence:</b> {ev}</p>}
+          </div>;})()}</div>
       <button aria-label="Close inspector" className="btn" onClick={p.onClose}>✕</button>
     </div>
     <details open className="mt-3"><summary className="font-atlas font-bold cursor-pointer">Basics</summary>
