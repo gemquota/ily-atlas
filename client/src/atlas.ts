@@ -5,29 +5,73 @@ export type AtlasData = ApiResponse<typeof api, "getAll">;
 export type Rec = AtlasData["records"][number];
 export type Edge = AtlasData["edges"][number];
 
-export const TYPES = ["Area","Zone","Stage","Destination","Scene","Beat","Route","Connector Scene","Crossroad","State","Item","Checkpoint","Puzzle","Message","Question","Coupon","Photo/Fragment","Reward","Hint","Mechanic","Note/Instruction","System"] as const;
+export const TYPES = ["Area","Zone","Stage","Destination","Scene","Beat","Connector Scene","Crossroad","State","Item","Checkpoint","Puzzle","Message","Question","Coupon","Photo/Fragment","Reward","Hint","Mechanic","Note/Instruction","System"] as const;
 /** Role (change spec 2026-12-29) is decoupled from world (spatial
  * containment, the area field) and order (progression sequence):
  * transit = calm A-side, stage = active B-side, retention-loop =
  * quiz/coupon/log, unlock, system, placeholder. */
 export const ROLES = ["transit","stage","retention-loop","unlock","system","placeholder"] as const;
 export const STATUSES = ["implemented-live","implemented-unverified","in-progress/building","planned-approved","planned-proposed","requested","draft","ready","blocked","deferred","retired/superseded","unknown/needs-audit"] as const;
-/** Display names (2026-12-29 rename): Dimension > World > Region >
- * Chapter > Place > Moment > Interaction. Dimension is the whole of ILY
- * (not a record); every stored level bumped one name down — Area→World,
- * Zone→Region, Stage→Chapter, Destination→Place, Scene→Moment,
- * Beat→Interaction. Stored type strings/ids/parents are unchanged, so
- * existing records, saved views and imports keep working; only what the
- * user reads changed. */
+/** Display names (semantic rework 2026-12-29). Two axes, never mixed:
+ * WHERE she is — Dimension > World > Region > Place; IN WHAT ORDER —
+ * one Journey running through Places and Steps, in Stages
+ * (T0, 1, T1, 2A, 3A, 6, 7, 8). A Place is a super-Step:
+ * a big step she arrives at; a Step is one playable screen between
+ * Places. Stored type strings/ids/parents are unchanged (Area/Zone/
+ * Stage/Destination/Scene/Beat), so records, saved views and imports
+ * keep working; only what the user reads changed. "Chapter", "Moment",
+ * "Interaction" and "Route" are retired: a Chapter was just a stretch
+ * of the Journey, a Route record duplicated the Journey itself (deduped to
+ * zero records — its layer toggle changed nothing), and Interactions
+ * (Beats) are tap-level detail under a Step, not a map layer (they
+ * were zoom-gated invisible at fit, so that toggle changed nothing
+ * either). Tap detail lives in the inspector and Journey audit.
+ * 2026-12-29 follow-up: the overlay is the Journey (checkbox in the
+ * same line as the Stage selection); its sections are Stages, shown
+ * by number/letter code only. The Gameplay map nests: each World
+ * drawn once as an outline around its contents, each Region once
+ * as a dashed outline inside it, the Journey one logical line
+ * turning inside each Region (not band rows repeated above a
+ * timeline, not one endless straight row, not the old windy trail);
+ * no release/star map in the Atlas — that presentation was deferred
+ * to a drawer over the ILY app itself. */
 export const TYPE_LABELS: Record<string,string> = {
-  "Area":"World","Zone":"Region","Stage":"Chapter","Destination":"Place",
-  "Scene":"Moment","Connector Scene":"Connector Moment","Beat":"Interaction",
+  "Area":"World","Zone":"Region","Stage":"Stage","Destination":"Place",
+  "Scene":"Step","Connector Scene":"Connector Step","Beat":"Tap detail",
 };
 export const displayType=(t:string)=>TYPE_LABELS[t]??t;
-export const HIERARCHY = ["Dimension","World","Region","Chapter","Place","Moment","Interaction"] as const;
-/** Accept new display names (and old ones) when importing Markdown. */
-export const internalType=(label:string)=>Object.entries(TYPE_LABELS)
-  .find(([,v])=>v===label)?.[0]??label;
+/** Where-axis, then order-axis. Place appears in both: it is where a
+ * super-Step happens. The Journey is in neither axis: it is not a
+ * tier, just an overlay behind its checkbox beside the Stage codes. */
+export const WHERE_AXIS = ["Dimension","World","Region","Place"] as const;
+export const ORDER_AXIS = ["Place","Step"] as const;
+export const HIERARCHY = ["Dimension","World","Region","Place","Step"] as const;
+/** Accept new display names (and retired ones) when importing Markdown. */
+const LEGACY_LABELS: Record<string,string> = {
+  "Chapter":"Stage","Path":"Stage","Moment":"Scene",
+  "Connector Moment":"Connector Scene","Interaction":"Beat",
+};
+/** A Stage's number/letter code — the only label the Stage selection
+ * and map gates show (T0, 1, T1, 2A, 3A, 6, 7, 8). Full names stay in
+ * titles, tooltips and the inspector. S1 normalises to 1. */
+export function stageCode(r:Rec):string{
+  const gate=String(r.extra?.gateLabel??"");
+  if(gate) return gate==="S1"?"1":gate;
+  return stageCodeOfName(r.stage);
+}
+export function stageCodeOfName(stage:string):string{
+  const transit=/^Transit\s+(\d+)/.exec(stage); if(transit) return `T${transit[1]}`;
+  const numbered=/^Stage\s+(\d+[A-Z]?)/.exec(stage); if(numbered) return numbered[1]!;
+  if(/^Placeholder/.test(stage)){
+    if(/Organ Zones/.test(stage)) return "6";
+    if(/Reef/.test(stage)) return "7";
+    if(/Finale/.test(stage)) return "8"; }
+  const optional=/^Optional\s+·\s+(.+)$/.exec(stage);
+  if(optional) return optional[1]!.split(/\s+/).map(w=>w[0]).join("").toUpperCase().slice(0,3);
+  return stage.slice(0,3).toUpperCase()||"·";
+}
+export const internalType=(label:string)=>LEGACY_LABELS[label]
+  ??Object.entries(TYPE_LABELS).find(([,v])=>v===label)?.[0]??label;
 export const EDGE_KINDS = ["contains","beat-sequence","precedes","route-to","branch-of","merges-into","unlocks","requires","awards","consumes","sets-state","reads-state","shortcut-to","checkpoint-for","revisit-from"] as const;
 
 /** Status: colour + shape + label, never colour alone. */
@@ -60,11 +104,12 @@ export const blankRecord = (type="Scene", parent?:Rec):Rec=>({
 });
 
 export const TEMPLATES: {name:string; make:(parent?:Rec)=>Rec}[] = [
-  ...["Area","Zone","Stage","Scene","Beat","State","Item","Route","Crossroad","Puzzle"].map(t=>({
+  ...["Area","Zone","Stage","Destination","Scene","Beat","State","Item","Crossroad","Puzzle"].map(t=>({
     name:`New ${displayType(t)}`, make:(p?:Rec)=>{ const r=blankRecord(t,p);
-      if(t==="Beat"){r.summary="One interaction inside its moment.";r.minTaps=1;r.minActions=1;}
-      if(t==="Crossroad"){r.summary="Branching node: routes split here and merge later; unchosen branch revisit-able.";}
-      if(t==="Route"){r.summary="Link between places.";}
+      if(t==="Beat"){r.summary="Tap-level detail inside its Step (counts/gates, not a map layer).";r.minTaps=1;r.minActions=1;}
+      if(t==="Crossroad"){r.summary="Fork: the Journey branches here; each branch leads to its own continuation.";}
+      if(t==="Destination"){r.summary="A Place she arrives at — a super-Step on the Journey.";}
+      if(t==="Scene"){r.summary="One playable screen on the Journey, between Places.";}
       if(t==="State"){r.summary="State read/written by progression.";r.persistence="Where does it persist?";}
       return r; }})),
 ];
@@ -85,7 +130,7 @@ export function recordsToMarkdown(records:Rec[], edges:Edge[], title:string, int
   let md=`# ${title}\n\n${intro}\n\nGenerated from ILY Atlas ${new Date().toISOString()}. Atlas edits do not change ILY itself — implement these instructions in the ILY space, then update Atlas statuses/verification.\n`;
   for(const r of records){
     md+=`\n## [${displayType(r.type)}] ${r.title} (${r.id})\n`;
-    md+=`- Path: ${pathOf(r,byId)||"—"}\n- Role: ${r.role||"—"} · World (spatial): ${r.area||"—"}\n- Parent: ${r.parentId||"—"} · Order: ${r.order} · Map: ${Math.round(r.x)},${Math.round(r.y)} · Tags: ${r.tags.join(", ")||"—"}\n`;
+    md+=`- Journey: ${pathOf(r,byId)||"—"}\n- Role: ${r.role||"—"} · World (spatial): ${r.area||"—"}\n- Parent: ${r.parentId||"—"} · Order: ${r.order} · Map: ${Math.round(r.x)},${Math.round(r.y)} · Tags: ${r.tags.join(", ")||"—"}\n`;
     for(const [k,label] of FIELDS){ const v=r[k]; if(v!==null&&v!==undefined&&v!=="") md+=`- ${label}: ${String(v).replace(/\n/g,"\n  ")}\n`; }
     // A "contains" edge that merely restates parentId duplicates the Parent
     // line above; only non-hierarchy contains edges are listed.
@@ -142,127 +187,162 @@ export async function copyText(text:string):Promise<boolean>{
   }
 }
 
-/** Plain-language taxonomy: Dimension > World > Region > Chapter > Place >
- * Moment > Interaction. World/Region/Place are places; Chapter is time
- * (an ordered stretch drawn as trail, never a container); Moment is one
- * playable screen (small dot between places); Interaction is one step
- * inside a moment (tiny tick, high zoom only). */
+/** Plain-language taxonomy, two axes: WHERE — Dimension > World >
+ * Region > Place; ORDER — one Journey through Places (super-Steps, stars)
+ * and Steps (playable screens, dots). Everything that is neither a
+ * place she can get to nor a step in the sequence (systems, menu,
+ * retention, state, mechanics, optional paths, notes) belongs to the
+ * Concept map; tap detail belongs under its Step. */
 export const TYPE_DEFS: Record<string,string> = {
   "Dimension":"Everything — the whole of ILY. Contains every World; not a record itself.",
-  "Area":"A World: broad territory inside the Dimension — drawn as a large labelled territory.",
-  "Zone":"A Region: sub-place inside a World — drawn as a smaller dashed sub-region.",
-  "Stage":"A Chapter: ordered stretch of the journey over time, NOT a place — drawn as one coloured stretch of the single trail, entered through its gate (T0/S1/T1/2A/3A…). Role transit = calm A-side, stage = active B-side, placeholder = deferred old Stages 6–8 grouping.",
-  "System":"Cross-cutting system (diegetic menu, retention loop) — lives in the systems tray, attaches by unlock/shortcut edges, never a trail step.",
-  "Destination":"A Place: named location she can arrive at / travel to — drawn as a large landmark star on the trail.",
-  "Scene":"A Moment: one playable screen — drawn as a small dot on the trail, in journey order between place stars.",
-  "Connector Scene":"Connector Moment: sits between two places, connecting them.",
-  "Beat":"An Interaction: one tap/step inside a moment — tiny tick, only visible zoomed in.",
-  "Route":"One leg of the trail between places/moments.",
-  "Crossroad":"Fork: the path branches here and merges later.",
-  "Checkpoint":"Resume point — flag badge on its place.",
-  "State":"Saved value the game reads/writes — badge attached to its node, not a place.",
-  "Item":"Thing she can hold/use — badge attached to its node, not a place.",
-  "Puzzle":"Puzzle inside a moment/place.",
-  "Message":"Words shown to her at a point in the journey.",
-  "Question":"Question asked of her; answers persist.",
-  "Coupon":"Redeemable coupon awarded at a point in the journey.",
-  "Photo/Fragment":"Photo fragment record (locked metadata in Atlas).",
-  "Reward":"Awarded for completing something.",
-  "Hint":"Guidance shown when she is stuck.",
-  "Mechanic":"Reusable interaction rule.",
-  "Note/Instruction":"Atlas note — not part of the playable world.",
+  "Area":"A World: broad territory inside the Dimension — drawn once, as an outline around everything inside it (its Regions nested within). Dark World contains the Region The Dark Room (the room is inside the world, not the other way round).",
+  "Zone":"A Region: sub-place inside exactly one World — drawn once, as a dashed outline inside its World's outline, around the Places and Steps in it.",
+  "Stage":"One Stage of the Journey, shown by its number/letter code (T0, 1, T1, 2A, 3A, 6, 7, 8) on a pill at its gate: a named section of the single Journey, entered through that gate. A Stage is order, not a place. Optional Stages (2B and the proposed extras) are concepts reached via the menu — they live on the Concept map, not the Gameplay Journey. Role transit = calm A-side, stage = active B-side, placeholder = deferred old Stages 6–8 grouping.",
+  "System":"Cross-cutting system (diegetic menu, retention loop) — a concept, drawn on the Concept map, never a step she walks to on the Gameplay map.",
+  "Destination":"A Place: a super-Step — a named location she arrives at / travels to, drawn as a large landmark star on the Journey.",
+  "Scene":"A Step: one playable screen, drawn as a small dot on the Journey in order between Place stars.",
+  "Connector Scene":"Connector Step: a Step sitting between two Places, connecting them.",
+  "Beat":"Tap detail: the taps/actions inside one Step (counts, gates, failure). Detail under a Step in the inspector and Journey audit — not a place, not a map layer.",
+  "Route":"Retired legacy type: a Route record duplicated the Journey itself, so they were deduped away. The Journey is the route; order is edited via each record's Order field.",
+  "Crossroad":"Fork: the Journey branches here (Transit 1: 1A rose / 1B pearl diverge to different continuations).",
+  "Checkpoint":"Resume point — flag badge on the Gameplay map at its Place.",
+  "State":"Saved value the game reads/writes — a concept (Concept map), not a place.",
+  "Item":"Thing she can hold/use — a concept (Concept map); menu items sit under Menu & unlocks.",
+  "Puzzle":"Puzzle inside a Step/Place — concept detail.",
+  "Message":"Words shown to her at a point in the journey — concept detail.",
+  "Question":"Question asked of her; answers persist — part of the retention loop (Concept map).",
+  "Coupon":"Redeemable coupon — part of the retention loop (Concept map).",
+  "Photo/Fragment":"Photo fragment record (locked metadata in Atlas) — Concept map.",
+  "Reward":"Awarded for completing something — Concept map.",
+  "Hint":"Guidance shown when she is stuck — Concept map.",
+  "Mechanic":"Reusable interaction rule — a concept (Concept map), not a place.",
+  "Note/Instruction":"Atlas note — not part of the playable world (Concept map, loose ends).",
 };
 export const STAGE_COLORS = ["#ff4d8d","#ff9f43","#e84393","#7d5cff","#00b8a9","#2ed573","#1e90ff","#ffa502","#eccc68","#ff6b81"];
 export const AREA_COLORS = ["#8e6cc8","#3d7bd6","#e91e7f","#0a7d5f","#b97d10","#00a8b5","#c0392b","#6d4fc2"];
 
 export interface Pt { x:number; y:number }
 export interface Rect { x:number; y:number; w:number; h:number }
-/** Canonical presentation territories. Broad Areas are disjoint; Zones are
- * dashed sub-regions nested inside exactly one Area; single-destination
- * "areas" (Kafka house / Lab / Terrarium) become labelled insets inside the
- * Heart-Seed zone of Inside the Heart; the duplicate Dark Room area=zone is
- * drawn once. Stored records/parents are preserved — this is the canonical
- * presentation/reparenting layer (destination place-parent = its Zone,
- * stage = path relationship), reported in taxonomyIssues. */
-export const WORLD: Rect = {x:0,y:0,w:1620,h:2180};
-export const AREA_RECTS: Record<string,Rect> = {
-  "The Dark Room":{x:30,y:30,w:760,h:430},
-  "The Astral Interior":{x:830,y:30,w:760,h:430},
-  "Inside the Heart":{x:30,y:490,w:1560,h:960},
-};
-/* Zone positions follow trail order in a snake — Dark Room (stages 1–3)
- * left→right into Astral (4), down the right side into Heart-Seed (5),
- * right→left through Organ Zones (6), down the left side into Reef (7),
- * left→right through Finale (8) — so the one trail winds through the
- * territories without ever jumping back across the map. */
-export const ZONE_RECTS: Record<string,Rect> = {
-  "The Dark Room":{x:55,y:105,w:710,h:330},
-  "Astral Plane & Tiny Planet":{x:855,y:105,w:710,h:330},
-  "Heart-Seed & Tiny House":{x:825,y:575,w:735,h:400},
-  "Organ Zones":{x:60,y:575,w:735,h:400},
-  "Reef, Memories & Coupons":{x:60,y:1005,w:735,h:400},
-  "Finale":{x:825,y:1005,w:735,h:400},
-};
-/** Destination stars placed by hand on the one trail (journey order):
- * each zone is entered at the side the trail arrives from and left at
- * the side it continues to, so consecutive stages physically join.
- * Spine Zone is deferred — a dashed spur off Butterfly Cave, not on
- * the main trail. Unknown/new destinations fall back to serpentine
- * placement inside their zone; the trail still connects them in order. */
-export const TRAIL_DEST_POS: Record<string,Pt> = {
-  "dest-red-dot":{x:205,y:225}, "dest-listening-room":{x:420,y:205},
-  "dest-podium-heart":{x:635,y:225}, "dest-rainbow-bloom":{x:425,y:350},
-  "dest-operating-theatre":{x:640,y:350},
-  "dest-astral-plane":{x:985,y:260}, "dest-planet-house":{x:1400,y:260},
-  "dest-heart-seed":{x:1400,y:710}, "dest-kafka-house":{x:1155,y:710},
-  "dest-lab":{x:1155,y:890}, "dest-terrarium":{x:905,y:890},
-  "dest-garden":{x:665,y:710}, "dest-lungs":{x:430,y:710},
-  "dest-house":{x:200,y:710}, "dest-kaleidoscope":{x:200,y:890},
-  "dest-stomach":{x:435,y:890}, "dest-spine":{x:610,y:890},
-  "dest-reef":{x:220,y:1130}, "dest-memories":{x:435,y:1250},
-  "dest-coupons":{x:650,y:1130},
-  "dest-star-meadow":{x:990,y:1130}, "dest-endless-garden":{x:1310,y:1130},
-};
+/** The Gameplay map NESTS (2026-12-29): not band strips repeated
+ * above every row of a timeline — a World is drawn ONCE, as an
+ * outline around its contents, with each Region drawn once as a
+ * dashed outline inside it, around its Places and Steps. Dark World
+ * and The Dark Room therefore appear exactly once each, the room
+ * visibly inside the world. Inside a Region the Journey is still one
+ * line that turns: straight rows, U-turn in the Region's side
+ * padding, back the other way (forward, back, forward; chevrons show
+ * direction). Between Regions/Worlds the line leaves through the
+ * outlines at a gate and enters the next container — a Stage code
+ * pill sits on that gate (Stages are order, not containers: Stage 2A
+ * crosses from The Astral Interior into Inside the Heart, so a Stage
+ * is a coloured stretch of line + one code pill, never a box).
+ * Padding on the two outlines is tight (WORLD_PAD around Regions,
+ * REGION_PAD around the line) and every World/Region spans the full
+ * width with each row justified edge to edge, so there is no dead
+ * space beside a short Region or under a single-row outline;
+ * fitted, the outermost World outline still sits
+ * one path thickness (PATH_PX) from the screen edge. Column count
+ * reflows to the rectangle the map owns (drawer open/resized,
+ * rotation), so the nested Journey fills the screen. Only genuine
+ * branches leave the line: the Transit 1 fork (1A rose above its row
+ * rejoining, 1B pearl below exiting to optional Stage 2B), the
+ * deferred Spine spur inside its own Region's bottom padding,
+ * off-Journey expansions, and checkpoint flags. Position is derived
+ * from Order alone — nothing is hand-placed. Stored
+ * records/parents/edges untouched. */
+export const SERP_COLS = 15;
+export const LINE_DX = 118;
+export const PATH_PX = 5;
+/** Padding spent on the two nested outlines. */
+export const WORLD_PAD = 22;
+export const REGION_PAD = 22;
+export const WORLD_TOP = 46;
+export const WORLD_BOTTOM = 20;
+export const WORLD_GAP = 18;
+export const REGION_GAP = 16;
+export const REGION_TOP = 62;
+export const REGION_BOTTOM = 62;
+export const ROW_PITCH = 124;
+/** Content (the line's columns) starts inside both outlines. */
+export const CONTENT_X = WORLD_PAD + REGION_PAD;
+export const contentWidth = (cols:number)=>cols*LINE_DX;
+export const mapWidth = (cols:number)=>contentWidth(cols)+2*CONTENT_X;
+export interface ContainerRect extends Rect { name:string; world:string;
+  kind:"world"|"region"; from:number; to:number; entryDir:number; rows:number }
+export interface TrailMeta { region:number; row:number; col:number; dir:number; colsR:number; dx:number }
+export interface NestedLayout { pos:Map<string,Pt>; bounds:Rect;
+  worlds:ContainerRect[]; regions:ContainerRect[]; meta:Map<string,TrailMeta> }
 export const ZONE_AREA: Record<string,string> = {
-  "The Dark Room":"The Dark Room",
+  "The Dark Room":"Dark World",
   "Astral Plane & Tiny Planet":"The Astral Interior",
   "Heart-Seed & Tiny House":"Inside the Heart",
   "Organ Zones":"Inside the Heart",
   "Reef, Memories & Coupons":"Inside the Heart",
   "Finale":"Inside the Heart",
 };
-/** Single-destination areas drawn as insets inside Inside the Heart. */
+/** Single-Place Worlds: their Place sits inside the broad World's
+ * outline, with the inset name labelled under the Place. */
 export const INSET_AREAS: Record<string,string> = {
   "Inside the Tiny House":"Inside the Heart",
   "End of the Tiny House":"Inside the Heart",
   "Inside the Glass":"Inside the Heart",
 };
-export const TRAY: Rect = {x:30,y:1480,w:1560,h:660};
-const ZONE_COLS: Record<string,number> = {
-  "The Dark Room":3,"Astral Plane & Tiny Planet":2,"Heart-Seed & Tiny House":2,
-  "Organ Zones":3,"Reef, Memories & Coupons":3,"Finale":2,
-};
-export const broadAreaOf=(r:Rec):string=>INSET_AREAS[r.area]??r.area;
-const inRect=(p:Pt,r:Rect)=>p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h;
-const rectsOverlap=(a:Rect,b:Rect)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
-
-/** Manual drag pins are only honoured when made under the current
- * layout: coordinates pinned in a previous geography (pre-trail
- * territories) would strand nodes in the wrong zone and break the
- * trail, so stale pins fall back to auto-layout until re-dragged. */
-export const LAYOUT_VERSION="spec-v1";
-
+/** Legacy data stored the World as "The Dark Room" (the Region's name);
+ * the World is Dark World and contains that Region. Map the legacy
+ * value until the semantic-rework action rewrites it in the data. */
+export const displayWorldName=(name:string)=>name==="The Dark Room"?"Dark World":name;
+export const broadAreaOf=(r:Rec):string=>INSET_AREAS[r.area]??displayWorldName(r.area);
 /** Branch scenes (rose/pearl): targets of branch-of edges. They leave
  * the main trail at the fork and merge back — drawn as a loop, never
  * as a zigzag across the trail. */
 export const branchSceneIds=(edges:Edge[]):Set<string>=>
   new Set(edges.filter(e=>e.kind==="branch-of").map(e=>e.toId));
 
+/** The two maps. Gameplay map = the actual sequence she can get to:
+ * Worlds, Regions, the Journey and its Stage gates, Places, Steps, the fork,
+ * checkpoints. Concept map = how it works: systems, menu/unlocks,
+ * optional paths, retention contents, state/mechanics, notes. Tap
+ * detail (Beat) is on neither map — it is detail under a Step. Every
+ * record is exactly one of gameplay / concept / tap detail, so no
+ * record silently vanishes and no layer toggle is dead. */
+export const isGameplayRecord=(r:Rec):boolean=>
+  (["Area","Zone","Destination","Scene","Crossroad","Checkpoint"].includes(r.type)
+   ||(r.type==="Stage"&&r.extra?.optional!==true)
+   ||(r.type==="Connector Scene"&&!!r.parentId));
+export const CONCEPT_GROUPS = ["Systems","Menu & unlocks","Optional stages",
+  "Retention contents","State, mechanics & hints","In-world items & rewards",
+  "Photos & fragments","Notes & loose ends"] as const;
+export type ConceptGroup = typeof CONCEPT_GROUPS[number];
+export const CONCEPT_GROUP_DEFS: Record<ConceptGroup,string> = {
+  "Systems":"The cross-cutting systems themselves: diegetic menu, retention loop.",
+  "Menu & unlocks":"Menu icons/slots and the stars that unlock fast travel.",
+  "Optional stages":"Stages reached through the menu (2B + proposed extras) — never gates on the main Journey.",
+  "Retention contents":"Quiz questions and the coupon pile the retention loop draws from.",
+  "State, mechanics & hints":"Saved values, reusable rules and stuck-help — how Steps behave, not where they are.",
+  "In-world items & rewards":"Things she holds or is awarded inside Steps.",
+  "Photos & fragments":"Locked photo/fragment metadata.",
+  "Notes & loose ends":"Atlas notes, cut lines, and anything not yet placed in the sequence.",
+};
+export function conceptGroupOf(r:Rec):ConceptGroup|null{
+  if(isGameplayRecord(r)||r.type==="Beat") return null;
+  if(r.type==="System") return "Systems";
+  if(r.type==="Stage"&&r.extra?.optional===true) return "Optional stages";
+  if(r.parentId==="system-retention-loop"||r.type==="Question"||r.type==="Coupon")
+    return "Retention contents";
+  if(r.parentId==="system-diegetic-menu"
+     ||r.id==="item-window-star"||r.id==="item-starmap-shortcut")
+    return "Menu & unlocks";
+  if(["State","Mechanic","Hint"].includes(r.type)) return "State, mechanics & hints";
+  if(["Item","Reward"].includes(r.type)) return "In-world items & rewards";
+  if(r.type==="Photo/Fragment") return "Photos & fragments";
+  return "Notes & loose ends";
+}
+
 /** The one trail: every destination, scene and crossroad in journey
  * order, START to END. Stages are consecutive coloured stretches of
  * this sequence, so stage N ends exactly where stage N+1 begins.
  * Excluded: branch scenes (fork loop), deferred records (dashed spur),
- * and unparented scenes (Unplaced tray) — none of those are steps on
+ * and unparented scenes — none of those are steps on
  * the required journey. */
 export function trailSequence(records:Rec[], edges:Edge[]):Rec[]{
   const branch=branchSceneIds(edges); const byId=new Map(records.map(r=>[r.id,r]));
@@ -281,205 +361,257 @@ export function spurSequence(records:Rec[]):Rec[]{
     .sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id));
 }
 
-/** Deterministic trail layout: destination stars on the one winding
- * trail (TRAIL_DEST_POS, serpentine fallback in-zone for new ones);
- * scenes/crossroads as dots ON the trail segment from their destination
- * to the next main-trail destination, evenly spaced in journey order
- * (branch scenes share one slot, offset either side of the fork);
- * beats orbiting their scene; states/items/etc as badges orbiting
- * their parent; orphans gridded in the Unplaced tray below all
- * territories. Owner-dragged nodes (extra.manual) keep stored x/y and
- * the trail redraws through them. */
-export function computeLayout(records:Rec[], edges:Edge[]):Map<string,Pt>{
+/** Bounds of the nested map at a given column count: the outermost
+ * World outline, padding for the two outlines included. */
+export function journeyBounds(records:Rec[], edges:Edge[], cols:number=SERP_COLS):Rect{
+  return nestedLayout(records,edges,cols).bounds;
+}
+
+/** Deterministic nested layout. Worlds are consecutive runs of the
+ * Journey, Regions consecutive runs inside them; each Region gets
+ * ONE dashed outline inside its World's ONE outline, and its steps
+ * run in turning rows inside that outline. A Region's first row
+ * starts on whichever side the previous Region's line exited, so
+ * the gate connector between containers stays short. Fork branches
+ * offset above/below their row; the deferred spur sits in its own
+ * Region's bottom padding; off-Journey Steps beside their
+ * Place/branch; checkpoints flagged ahead of their Place;
+ * World/Region anchors at their outline's label pill, Stage anchors
+ * at their first step; everything else (concept records, tap
+ * detail) orbits its parent or grids below — drawn on neither map
+ * row. Stored x/y is never read. */
+export function nestedLayout(records:Rec[], edges:Edge[], cols:number=SERP_COLS):NestedLayout{
   const pos=new Map<string,Pt>(); const byId=new Map(records.map(r=>[r.id,r]));
-  const dests=records.filter(r=>r.type==="Destination").sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id));
-  const byZone=new Map<string,Rec[]>();
-  for(const d of dests){ const fixed=TRAIL_DEST_POS[d.id];
-    if(fixed){ pos.set(d.id,{...fixed}); continue; }
-    const a=byZone.get(d.zone)??[]; a.push(d); byZone.set(d.zone,a); }
-  for(const [zone,ds] of byZone){
-    const rect=ZONE_RECTS[zone];
-    if(!rect){ ds.forEach((d,i)=>pos.set(d.id,{x:TRAY.x+90+(i%12)*120,y:TRAY.y+120+Math.floor(i/12)*60})); continue; }
-    const cols=ZONE_COLS[zone]??Math.min(3,ds.length);
-    const rows=Math.ceil(ds.length/cols);
-    ds.forEach((d,i)=>{ const row=Math.floor(i/cols);
-      const inRow=Math.min(cols,ds.length-row*cols);
-      const col=row%2===0?i%cols:inRow-1-(i%cols);
-      const x=rect.x+rect.w*(inRow===1?0.5:(col+0.5)/cols);
-      const y=rect.y+95+(rect.h-150)*(rows===1?0.5:row/(rows-1));
-      pos.set(d.id,{x:Math.round(x),y:Math.round(y)}); });
+  const trail=trailSequence(records,edges);
+  const spur=spurSequence(records);
+  const meta=new Map<string,TrailMeta>();
+  const worlds:ContainerRect[]=[]; const regions:ContainerRect[]=[];
+  // Consecutive Region runs, grouped into consecutive World runs.
+  interface Run {name:string;world:string;from:number;to:number}
+  const runs:Run[]=[];
+  trail.forEach((r,i)=>{ const name=r.zone||broadAreaOf(r), world=broadAreaOf(r);
+    const last=runs[runs.length-1];
+    if(last&&last.name===name&&last.world===world) last.to=i;
+    else runs.push({name,world,from:i,to:i}); });
+  const spurZone=spur[0]?.zone;
+  /* No dead space (2026-12-29): every World spans the full map
+   * width and every Region the full World width, and each row is
+   * justified edge to edge inside its Region (spacing stretches
+   * for short Regions/partial rows instead of leaving an empty
+   * half-box beside a hugging outline). Columns still balance
+   * across a Region's rows, so a 24-step Region in 2 rows is
+   * 12 wide at natural spacing; shorter rows simply breathe wider.
+   * A Region's first row starts on the side the previous line
+   * exited, so gate connectors stay short. */
+  /* Phone column counts get roomier verticals: at fit-whole-Journey
+   * zoom on a narrow screen the label pills are large relative to
+   * the container, and tight pitch makes them collide with Place
+   * labels. Desktop column counts keep the tight, no-dead-space
+   * pitch exactly. */
+  const v=cols>=12?1:1.32;
+  interface Sized extends Run { rows:number; colsR:number; w:number; h:number }
+  const sized:Sized[]=runs.map(run=>{
+    const n=run.to-run.from+1, rows=Math.max(1,Math.ceil(n/cols));
+    const colsR=Math.ceil(n/rows);
+    return {...run,rows,colsR,w:colsR*LINE_DX+2*REGION_PAD,
+      h:(REGION_TOP+(rows-1)*ROW_PITCH
+        +(spur.length&&spurZone===run.name?132:REGION_BOTTOM))*v}; });
+  const worldGroups:Sized[][]=[];
+  for(const run of sized){
+    const last=worldGroups[worldGroups.length-1];
+    if(last&&last[0]!.world===run.world) last.push(run);
+    else worldGroups.push([run]); }
+  const boundsW=Math.max(240,...worldGroups.map(g=>
+    Math.max(...g.map(r=>r.w))+2*WORLD_PAD));
+  let worldY=0, prevExitX:number|null=null;
+  for(const group of worldGroups){
+    const worldName=group[0]!.world;
+    const worldW=boundsW;
+    let regionY=worldY+WORLD_TOP*v;
+    for(const run of group){
+      const entryDir:number=prevExitX==null||prevExitX<boundsW/2?1:-1;
+      const rect:ContainerRect={kind:"region",name:run.name,world:worldName,
+        x:WORLD_PAD,y:regionY,
+        w:boundsW-2*WORLD_PAD,h:run.h,from:run.from,to:run.to,entryDir,rows:run.rows};
+      regions.push(rect);
+      for(let i=run.from;i<=run.to;i++){
+        const within=i-run.from, row=Math.floor(within/run.colsR),
+          inRow=within%run.colsR;
+        const dir:number=entryDir*(row%2===0?1:-1);
+        const rowCount=Math.min(run.colsR,run.to-run.from+1-row*run.colsR);
+        const dx=(rect.w-2*REGION_PAD)/rowCount;
+        const col=dir>0?inRow:rowCount-1-inRow;
+        const q:Pt={x:rect.x+REGION_PAD+dx/2+col*dx,
+          y:regionY+(REGION_TOP+row*ROW_PITCH)*v};
+        pos.set(trail[i]!.id,q);
+        meta.set(trail[i]!.id,{region:regions.length-1,row,col,dir,colsR:rowCount,dx});
+        if(i===run.to) prevExitX=q.x;
+      }
+      regionY+=run.h+REGION_GAP*v;
+    }
+    const worldH=regionY-REGION_GAP*v-worldY+WORLD_BOTTOM*v;
+    worlds.push({kind:"world",name:worldName,world:worldName,x:0,y:worldY,
+      w:worldW,h:worldH,from:group[0]!.from,to:group[group.length-1]!.to,
+      entryDir:regions[regions.length-group.length]!.entryDir,rows:group.length});
+    worldY+=worldH+WORLD_GAP*v;
   }
-  // Scenes + crossroads: dots ON the trail, evenly spaced in journey
-  // order along the segment from their destination to the next
-  // main-trail destination (deferred destinations are a spur, skipped
-  // by the main trail — Butterfly Cave's scene sits on the leg to Pink
-  // Reef, not on the spur to Spine). Branch scenes share one slot,
-  // offset either side of the fork. The last destination's scenes
-  // continue past its star toward END.
-  const branch=branchSceneIds(edges);
-  const mainDests=dests.filter(d=>d.status!=="deferred");
-  const sceneLike=records.filter(r=>["Scene","Connector Scene","Crossroad"].includes(r.type));
-  const byDest=new Map<string,Rec[]>();
-  for(const s of sceneLike){ if(s.extra?.offTrail===true) continue; const p=byId.get(s.parentId);
-    if(p?.type==="Destination"){ const a=byDest.get(p.id)??[]; a.push(s); byDest.set(p.id,a); } }
-  dests.forEach((d)=>{ const scenes=(byDest.get(d.id)??[]).sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id));
-    if(!scenes.length) return;
-    const a=pos.get(d.id)!;
-    const mi=mainDests.findIndex(x=>x.id===d.id);
-    const next=mi>=0?mainDests[mi+1]:mainDests.find(x=>x.order>d.order);
-    const prev=mi>0?mainDests[mi-1]:[...mainDests].reverse().find(x=>x.order<d.order);
-    if(d.status==="deferred"){
-      // Spur: scenes continue past the deferred star, away from the
-      // main-trail destination the spur branches from.
-      const from=prev?pos.get(prev.id)!:{x:a.x-200,y:a.y};
-      const dx=a.x-from.x, dy=a.y-from.y, len=Math.hypot(dx,dy)||1;
-      scenes.forEach((s,j)=>pos.set(s.id,{
-        x:Math.round(a.x+dx/len*105*(j+1)), y:Math.round(a.y+dy/len*105*(j+1))}));
-      return;
-    }
-    if(!next){
-      // Last destination: scenes run on past the star toward END,
-      // continuing the direction the trail arrived from.
-      const from=prev?pos.get(prev.id)!:{x:a.x-200,y:a.y};
-      const dx=a.x-from.x, dy=a.y-from.y, len=Math.hypot(dx,dy)||1;
-      scenes.forEach((s,j)=>pos.set(s.id,{
-        x:Math.round(a.x+dx/len*105*(j+1)), y:Math.round(a.y+dy/len*105*(j+1))}));
-      return;
-    }
-    const b=pos.get(next.id)!;
-    const dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy)||1, px=-dy/len, py=dx/len;
-    // Slots in journey order; branch scenes share the first branch slot
-    // so rose and pearl sit side by side across the fork, same progress.
-    let slot=-1, branchSlot=-1;
-    const slots=scenes.map(s=>{ if(branch.has(s.id)){
-        if(branchSlot<0) branchSlot=++slot; return branchSlot; }
-      return ++slot; });
-    const total=slot+1;
-    scenes.forEach((s,j)=>{ const t=(slots[j]!+1)/(total+1);
-      let off=(slots[j]!%2===0?1:-1)*15;
-      if(branch.has(s.id)) off=(/pearl/i.test(s.id)||/pearl/i.test(s.title)?-1:1)*88;
-      if(s.type==="Crossroad") off=0;
-      pos.set(s.id,{x:Math.round(a.x+dx*t+px*off),y:Math.round(a.y+dy*t+py*off)}); }); });
-  for(const r of records.filter(r=>r.type==="Route")){
-    const inc=edges.find(e=>e.toId===r.id&&e.kind==="route-to"), out=edges.find(e=>e.fromId===r.id&&e.kind==="route-to");
-    const a=inc?pos.get(inc.fromId):undefined, b=out?pos.get(out.toId):undefined;
-    if(a&&b) pos.set(r.id,{x:(a.x+b.x)/2,y:(a.y+b.y)/2}); }
+  /* Bounds include room for the first World's label pill, which
+   * sits on its top border. */
+  const bounds:Rect={x:0,y:worlds.length?-44:0,w:boundsW,
+    h:worlds.length?worldY-WORLD_GAP*v+44:240};
+  const trailIndex=new Map(trail.map((r,i)=>[r.id,i]));
+  const dirOf=(id:string)=>meta.get(id)?.dir??1;
+  // Fork branches: rose above the line, pearl below it, both between
+  // the fork and the next trail step, inside their Region outline.
+  // 1A rejoins at the arrival resolve; 1B does not merge — it exits
+  // below toward Stage 2B.
+  for(const e of edges.filter(e=>e.kind==="branch-of")){
+    const fork=pos.get(e.fromId); if(!fork||pos.has(e.toId)) continue;
+    const above=!/pearl/i.test(e.toId)&&!/pearl/i.test(e.label);
+    pos.set(e.toId,{x:fork.x+dirOf(e.fromId)*(meta.get(e.fromId)?.dx??LINE_DX)/2,
+      y:fork.y+(above?-46:48)});
+  }
+  // Deferred spur: inside its own Region's bottom padding (Spine
+  // Zone is in Organ Zones), dashed back to the step it was deferred
+  // after — nested where it belongs, never a row of its own and
+  // never a long diagonal across other containers.
+  if(spur.length&&regions.length){
+    const region=regions.find(r=>r.name===spurZone)??regions[regions.length-1]!;
+    const anchor=[...trail.slice(region.from,region.to+1)].reverse()
+      .find(r=>r.order<spur[0]!.order)??trail[region.to]!;
+    const ax=pos.get(anchor.id)?.x??CONTENT_X+LINE_DX/2;
+    const maxStart=region.x+region.w-REGION_PAD-LINE_DX/2-(spur.length-1)*LINE_DX;
+    const startX=Math.max(region.x+REGION_PAD+LINE_DX/2,Math.min(maxStart,ax));
+    const sy=region.y+region.h-40;
+    spur.forEach((r,i)=>pos.set(r.id,{x:startX+i*LINE_DX,y:sy}));
+  }
+  // Off-Journey Steps (1B arrival resolve below, Wonderland above):
+  // beside their Place, on the side their branch runs, clamped
+  // inside the content span so they stay in their Region outline.
+  const clampInRegion=(id:string,x:number)=>{ const m=meta.get(id);
+    if(!m) return x; const g=regions[m.region]!;
+    return Math.max(g.x+20,Math.min(g.x+g.w-20,x)); };
+  for(const r of records.filter(r=>r.extra?.offTrail===true).sort((a,b)=>a.order-b.order)){
+    if(pos.has(r.id)) continue;
+    const parent=byId.get(r.parentId); const pp=parent?pos.get(parent.id):undefined;
+    const dir=parent?dirOf(parent.id):1;
+    const below=/pearl/i.test(r.id);
+    const fork=trail.find(t=>t.type==="Crossroad");
+    const fp=fork?pos.get(fork.id):undefined;
+    const fdir=fork?dirOf(fork.id):dir;
+    const pdx=(parent?meta.get(parent.id)?.dx:undefined)??LINE_DX;
+    const rawX=below&&fp?fp.x+fdir*(meta.get(fork!.id)?.dx??LINE_DX)*1.5:(pp?.x??CONTENT_X+LINE_DX/2)+dir*pdx/2;
+    const baseY=below&&fp?fp.y:(pp?.y??REGION_TOP);
+    pos.set(r.id,{x:clampInRegion(below&&fork?fork.id:r.parentId,rawX),
+      y:baseY+(below?48:-46)});
+  }
+  // Checkpoints: flag ahead of their Place (opposite the Stage gate
+  // pill behind it), inside the Region outline.
+  for(const r of records.filter(r=>r.type==="Checkpoint")){
+    const parent=byId.get(r.parentId); const pp=parent?pos.get(parent.id):undefined;
+    if(pp) pos.set(r.id,{x:pp.x+dirOf(parent!.id)*52,y:pp.y-48});
+  }
+  // Container anchors: World/Region records sit at their outline's
+  // label pill (top-centre of the border); single-Place inset Worlds
+  // at their Place; Stages at their first step (the gate pill).
   for(const r of records){
-    if(r.type==="Area"){ const rect=AREA_RECTS[r.title];
-      if(rect) pos.set(r.id,{x:rect.x+rect.w/2,y:rect.y+40});
-      else { const d=dests.find(d=>d.area===r.title); if(d) pos.set(r.id,{...pos.get(d.id)!}); } }
-    if(r.type==="Zone"){ const rect=ZONE_RECTS[r.title];
-      if(rect) pos.set(r.id,{x:rect.x+rect.w/2,y:rect.y+34}); }
-    if(r.type==="Stage"){ const d=dests.find(d=>d.stage===r.stage);
-      // Offset from the destination star: stage badges (states/mechanics)
-      // orbit this anchor, and sharing the destination's exact centre
-      // stacked them on the destination's own badges.
-      if(d){ const q=pos.get(d.id)!; pos.set(r.id,{x:q.x+118,y:q.y+118}); } } }
-  // Systems tray (change spec): diegetic menu + retention loop anchors,
-  // optional proposed chapters, the quiz grid (y 1760+) and coupon pile
-  // grid (y 1960+) — cross-cutting systems, never trail steps.
-  for(const r of records.filter(r=>r.type==="System"))
-    pos.set(r.id,{x:r.x||150,y:r.y||TRAY.y+110});
-  records.filter(r=>r.type==="Stage"&&r.extra?.optional===true)
-    .sort((a,b)=>a.order-b.order)
-    .forEach((r,i)=>pos.set(r.id,{x:112+(i%9)*160,y:TRAY.y+228+Math.floor(i/9)*56}));
-  records.filter(r=>r.parentId==="system-diegetic-menu"&&r.type==="Item")
-    .sort((a,b)=>a.order-b.order)
-    .forEach((r,i)=>pos.set(r.id,{x:100+i*75,y:TRAY.y+150}));
-  const retention=records.filter(r=>r.parentId==="system-retention-loop")
-    .sort((a,b)=>a.order-b.order);
-  retention.filter(r=>r.type==="Question").forEach((r,i)=>
-    pos.set(r.id,{x:100+(i%14)*108,y:1760+Math.floor(i/14)*64}));
-  retention.filter(r=>r.type==="Coupon").forEach((r,i)=>
-    pos.set(r.id,{x:100+(i%14)*108,y:1960+Math.floor(i/14)*64}));
-  // Off-trail scenes (Pearl arrival resolve, Wonderland expansion) sit
-  // beside their parent place, reached by dashed route lines.
-  for(const r of records.filter(r=>r.extra?.offTrail===true))
-    pos.set(r.id,{x:r.x,y:r.y});
-  // Orphans: explicit Unplaced tray, never floating inside a territory.
-  const orphans=records.filter(r=>!r.parentId&&r.type!=="Area"&&!pos.has(r.id))
-    .sort((a,b)=>a.type.localeCompare(b.type)||a.order-b.order);
-  orphans.forEach((r,i)=>pos.set(r.id,{x:TRAY.x+820+(i%8)*94,y:TRAY.y+110+Math.floor(i/8)*54}));
-  // Beats orbit their scene; everything else badges around its parent.
-  // Badge angle is indexed across ALL badge siblings of a parent (not per
-  // type): per-type indexing stacked a State, Item and Route badge of the
-  // same parent on the exact same point, drawing apparent duplicates.
+    if(r.type==="Area"){
+      const world=worlds.find(w=>w.name===displayWorldName(r.title));
+      if(world) pos.set(r.id,{x:world.x+world.w/2,y:world.y});
+      else { const t=trail.find(t=>t.area===r.title);
+        if(t) pos.set(r.id,{...pos.get(t.id)!}); }
+    }else if(r.type==="Zone"){
+      const region=regions.find(g=>g.name===r.title);
+      if(region) pos.set(r.id,{x:region.x+region.w/2,y:region.y});
+    }else if(r.type==="Stage"&&r.extra?.optional!==true){
+      const t=trail.find(t=>t.stage===r.stage);
+      if(t) pos.set(r.id,{...pos.get(t.id)!});
+    }
+  }
+  // Everything else orbits its parent (tap detail, concept records);
+  // unparented records grid below the map. None of these are drawn
+  // as gameplay nodes.
   const siblings=new Map<string,Rec[]>();
   for(const r of records){ if(pos.has(r.id)) continue;
     const a=siblings.get(r.parentId)??[]; a.push(r); siblings.set(r.parentId,a); }
-  for(let pass=0;pass<6;pass++){
+  let grid=0;
+  for(let pass=0;pass<8;pass++){
     for(const r of records){ if(pos.has(r.id)) continue;
       const parent=byId.get(r.parentId); const pp=parent?pos.get(parent.id):undefined;
-      if(!pp){ if(pass===5) pos.set(r.id,{x:TRAY.x+70,y:TRAY.y+105}); continue; }
-      const sibs=(siblings.get(r.parentId)??[]).filter(s=>(s.type==="Beat")===(r.type==="Beat"));
+      if(!pp){ if(pass===7){ pos.set(r.id,{x:CONTENT_X+LINE_DX/2+(grid%16)*LINE_DX,
+          y:bounds.h+260+Math.floor(grid/16)*72}); grid++; } continue; }
+      const sibs=siblings.get(r.parentId)??[];
       const idx=Math.max(0,sibs.findIndex(s=>s.id===r.id));
       const ring=Math.floor(idx/8);
-      const radius=r.type==="Beat"?38+ring*26:56+ring*34;
+      const radius=44+ring*30;
       const ang=((idx%8)/8)*Math.PI*2-Math.PI/2+ring*0.4;
-      pos.set(r.id,{x:Math.round(pp.x+Math.cos(ang)*radius),y:Math.round(pp.y+Math.sin(ang)*radius)}); } }
-  for(const r of records)
-    if(r.extra?.manual===true&&r.extra?.manualLayout===LAYOUT_VERSION) pos.set(r.id,{x:r.x,y:r.y});
-  return pos;
+      pos.set(r.id,{x:Math.round(pp.x+Math.cos(ang)*radius),
+        y:Math.round(pp.y+Math.sin(ang)*radius)}); } }
+  void trailIndex;
+  return {pos,bounds,worlds,regions,meta};
+}
+export function computeLayout(records:Rec[], edges:Edge[], cols:number=SERP_COLS):Map<string,Pt>{
+  return nestedLayout(records,edges,cols).pos;
 }
 
-/** Layout validation assertions, shown in the legend: containment exactly
- * one broad Area + one Zone per destination, territories disjoint, zones
- * nested, labels inside world/fit bounds, scene dots on the segment
- * between destinations, fork between Astral Plane and Tiny Planet House. */
+/** Layout validation assertions, shown in the legend: Worlds and
+ * Regions are nested outlines drawn once around their contents (no
+ * repeated band rows), the Journey turns inside each Region in
+ * Order, and only branches leave the line. */
 export function layoutValidation(records:Rec[], edges:Edge[]):{label:string;ok:boolean;detail:string}[]{
-  const pos=computeLayout(records,edges); const byId=new Map(records.map(r=>[r.id,r]));
+  const layout=nestedLayout(records,edges); const pos=layout.pos;
+  const byId=new Map(records.map(r=>[r.id,r]));
   const dests=records.filter(r=>r.type==="Destination").sort((a,b)=>a.order-b.order);
   const checks:{label:string;ok:boolean;detail:string}[]=[];
-  const badContain=dests.filter(d=>{ const p=pos.get(d.id)!;
-    const areas=Object.entries(AREA_RECTS).filter(([,r])=>inRect(p,r)).map(([n])=>n);
-    const zones=Object.entries(ZONE_RECTS).filter(([,r])=>inRect(p,r)).map(([n])=>n);
-    return !(areas.length===1&&areas[0]===broadAreaOf(d)&&zones.length===1&&zones[0]===d.zone); });
-  checks.push({label:"Every place inside exactly one World + one Region",ok:badContain.length===0,
-    detail:badContain.length?badContain.map(d=>d.title).join(", "):`${dests.length}/${dests.length} places contained`});
-  const areaNames=Object.keys(AREA_RECTS); let overlaps=0;
-  for(let i=0;i<areaNames.length;i++) for(let j=i+1;j<areaNames.length;j++)
-    if(rectsOverlap(AREA_RECTS[areaNames[i]!]!,AREA_RECTS[areaNames[j]!]!)) overlaps++;
-  checks.push({label:"World territories disjoint (insets excepted)",ok:overlaps===0,detail:`${overlaps} overlaps`});
-  const badZone=Object.entries(ZONE_RECTS).filter(([z,r])=>{ const a=AREA_RECTS[ZONE_AREA[z]!]!;
-    return !(r.x>=a.x&&r.y>=a.y&&r.x+r.w<=a.x+a.w&&r.y+r.h<=a.y+a.h); });
-  const zoneNames=Object.keys(ZONE_RECTS); let zOver=0;
-  for(let i=0;i<zoneNames.length;i++) for(let j=i+1;j<zoneNames.length;j++)
-    if(rectsOverlap(ZONE_RECTS[zoneNames[i]!]!,ZONE_RECTS[zoneNames[j]!]!)) zOver++;
-  checks.push({label:"Regions nested in one World, mutually disjoint",ok:badZone.length===0&&zOver===0,
-    detail:`${badZone.length} unnested, ${zOver} zone overlaps`});
-  // Label boxes at whole-map fit: area labels in top gutters, destination
-  // labels centred on stars (short form), all inside WORLD bounds.
-  const labelBad:string[]=[];
-  for(const [name,r] of Object.entries(AREA_RECTS))
-    if(r.x+20<WORLD.x||r.x+20+name.length*30>WORLD.x+WORLD.w||r.y+16<WORLD.y) labelBad.push(name);
-  for(const d of dests){ const p=pos.get(d.id)!; const half=Math.min(d.title.length,12)*13;
-    if(p.x-half<WORLD.x||p.x+half>WORLD.x+WORLD.w||p.y-70<WORLD.y||p.y+80>WORLD.y+WORLD.h) labelBad.push(d.title); }
-  checks.push({label:"World/place labels inside fit bounds",ok:labelBad.length===0,
-    detail:labelBad.length?labelBad.join(", "):"no clipped labels at fit"});
-  const sceneBad:string[]=[];
-  const mainDests=dests.filter(d=>d.status!=="deferred");
-  mainDests.forEach((d,i)=>{ const next=mainDests[i+1]; if(!next) return;
-    const a=pos.get(d.id)!, b=pos.get(next.id)!;
-    for(const s of records.filter(r=>["Scene","Crossroad"].includes(r.type)&&r.parentId===d.id&&r.extra?.offTrail!==true)){
-      const p=pos.get(s.id)!; const dx=b.x-a.x, dy=b.y-a.y, len2=dx*dx+dy*dy||1;
-      const t=((p.x-a.x)*dx+(p.y-a.y)*dy)/len2;
-      const dist=Math.abs((p.x-a.x)*dy-(p.y-a.y)*dx)/Math.sqrt(len2);
-      if(t<-0.02||t>1.02||dist>95) sceneBad.push(s.title); } });
-  checks.push({label:"Moment dots on the trail between places",ok:sceneBad.length===0,
-    detail:sceneBad.length?sceneBad.join(", "):"all moment dots between endpoints"});
-  // One connected trail: stages are consecutive stretches (no stage
-  // reappears after the next begins), every stage on the trail joins
-  // the next through a shared segment, and no step jumps across the map.
   const trail=trailSequence(records,edges);
-  const runs:string[]=[]; for(const r of trail) if(runs[runs.length-1]!==r.stage) runs.push(r.stage);
-  const stageCount=new Set(trail.map(r=>r.stage)).size;
-  let maxStep=0, maxStepLabel="";
-  for(let i=1;i<trail.length;i++){ const a=pos.get(trail[i-1]!.id)!, b=pos.get(trail[i]!.id)!;
-    const d=Math.hypot(b.x-a.x,b.y-a.y);
-    if(d>maxStep){ maxStep=d; maxStepLabel=`${trail[i-1]!.title} → ${trail[i]!.title}`; } }
-  checks.push({label:"One trail: chapters join end to end, START to END",
-    ok:runs.length===stageCount&&maxStep<560,
-    detail:`${trail.length} trail steps, ${runs.length} chapter stretches in order (${runs.join(" → ")}), longest step ${Math.round(maxStep)} (${maxStepLabel})`});
+  const orderBad=trail.filter((r,i)=>i>0&&r.order<trail[i-1]!.order);
+  const totalRows=layout.regions.reduce((n,g)=>n+g.rows,0);
+  const turns=trail.filter((r,i)=>i>0
+    &&layout.meta.get(r.id)!.region===layout.meta.get(trail[i-1]!.id)!.region
+    &&layout.meta.get(r.id)!.row!==layout.meta.get(trail[i-1]!.id)!.row).length;
+  checks.push({label:`One turning line inside the outlines: straight rows that reflow to the screen, U-turn in the Region padding, back the other way (forward → back → forward)`,
+    ok:orderBad.length===0&&turns===totalRows-layout.regions.length,
+    detail:`${trail.length} steps in ${totalRows} rows across ${layout.regions.length} Regions, ${turns} turns, ${orderBad.length} out of Order`});
+  const worldNames=layout.worlds.map(w=>w.name), regionNames=layout.regions.map(g=>g.name);
+  const dupNames=[...worldNames,...regionNames]
+    .filter((n,i,a)=>a.indexOf(n)!==i);
+  const regionOutside=layout.regions.filter(g=>{ const w=layout.worlds
+      .find(w=>w.name===g.world);
+    return !w||g.x<=w.x||g.y<=w.y||g.x+g.w>=w.x+w.w||g.y+g.h>=w.y+w.h; });
+  const stageRuns:string[]=[];
+  for(const r of trail) if(stageRuns[stageRuns.length-1]!==r.stage) stageRuns.push(r.stage);
+  checks.push({label:"Nested, drawn once: one outline per World, one dashed outline per Region inside it — Dark World and The Dark Room appear exactly once, no repeated band rows",
+    ok:dupNames.length===0&&regionOutside.length===0,
+    detail:`Worlds ${worldNames.join(" → ")} · Regions ${regionNames.join(" → ")} · Stages ${stageRuns.map(stageCodeOfName).join(" → ")} (code pill at each gate)`});
+  const unfilled=[...layout.worlds.filter(w=>w.w!==layout.bounds.w),
+    ...layout.regions.filter(g=>g.w!==layout.bounds.w-2*WORLD_PAD)];
+  const rowSpans=new Map<string,{lo:number;hi:number;dx:number;g:ContainerRect}>();
+  for(const r of trail){ const m=layout.meta.get(r.id)!, q=pos.get(r.id)!;
+    const key=`${m.region}:${m.row}`, g=layout.regions[m.region]!;
+    const cur=rowSpans.get(key)??{lo:q.x,hi:q.x,dx:m.dx,g};
+    cur.lo=Math.min(cur.lo,q.x); cur.hi=Math.max(cur.hi,q.x); rowSpans.set(key,cur); }
+  // Justified: span + one spacing = the Region's full content width.
+  const slackRows=[...rowSpans.values()].filter(({lo,hi,dx,g})=>
+    Math.abs(hi-lo+dx-(g.w-2*REGION_PAD))>2);
+  checks.push({label:"No dead space: every World and Region spans the full width, every row justified edge to edge, tight outline padding",
+    ok:unfilled.length===0&&slackRows.length===0,
+    detail:`${layout.worlds.length} Worlds + ${layout.regions.length} Regions full-width, ${rowSpans.size} rows edge to edge, ${slackRows.length} slack rows`});
+  const outside=trail.filter((r,i)=>{ const q=pos.get(r.id)!;
+    const g=layout.regions[layout.meta.get(r.id)!.region]!;
+    const w=layout.worlds.find(w=>w.name===g.world)!;
+    const inRect=(c:Rect)=>q.x>c.x&&q.x<c.x+c.w&&q.y>c.y&&q.y<c.y+c.h;
+    return !inRect(g)||!inRect(w)||i<g.from||i>g.to
+      ||(ZONE_AREA[r.zone]&&ZONE_AREA[r.zone]!==broadAreaOf(r)); });
+  checks.push({label:"Every step sits inside exactly one Region outline, inside exactly one World outline",
+    ok:outside.length===0,
+    detail:outside.length?outside.map(r=>r.title).join(", "):`${trail.length}/${trail.length} steps nested`});
+  const branch=records.filter(r=>branchSceneIds(edges).has(r.id));
+  const forkRec=records.find(r=>r.type==="Crossroad");
+  const forkY=forkRec?pos.get(forkRec.id)!.y:0;
+  const branchBad=branch.filter(r=>pos.get(r.id)!.y===forkY);
+  checks.push({label:"Only branches leave the line (fork above/below its row inside its Region, spur in its Region's padding, expansions off-line)",
+    ok:branchBad.length===0,
+    detail:branch.map(r=>`${r.title} ${pos.get(r.id)!.y<forkY?"above":"below"} its row`).join(", ")||"no branches"});
   // Change-spec checks (Section 8.6): hygiene + fork split + systems.
   const boiler=records.filter(r=>!["stage-1-opening-approach","mech-accuracy-rings","mech-triple-30"].includes(r.id)
     &&/accuracy target: centred circles/.test(`${r.notes} ${r.summary}`));
@@ -493,12 +625,36 @@ export function layoutValidation(records:Rec[], edges:Edge[]):{label:string;ok:b
   checks.push({label:"Fork split: Transit 1B does not merge into 1A; no broken route/merges edges",
     ok:pearlMerge.length===0&&brokenRoute.length===0,
     detail:`${pearlMerge.length} pearl merges, ${brokenRoute.length} broken route/merges edges`});
-  const retention=records.filter(r=>r.parentId==="system-retention-loop");
-  const retentionBad=retention.filter(r=>!inRect(pos.get(r.id)!,TRAY));
-  checks.push({label:"Retention loop (quiz + coupons) grouped in systems tray",
-    ok:retention.length>0&&retentionBad.length===0,
-    detail:`${retention.length-retentionBad.length}/${retention.length} in tray ` +
-      `(${retention.filter(r=>r.type==="Question").length} questions, ${retention.filter(r=>r.type==="Coupon").length} coupons)`});
+  // Two-map purity: the Gameplay map draws only the sequence; every
+  // other record (except tap detail under a Step) is on the Concept
+  // map, and every gameplay layer toggle has records behind it — a
+  // dead toggle (Routes/Interactions) cannot regress unnoticed.
+  const gameplay=records.filter(isGameplayRecord);
+  const concept=records.filter(r=>conceptGroupOf(r)!==null);
+  const tapDetail=records.filter(r=>r.type==="Beat");
+  const unaccounted=records.filter(r=>!isGameplayRecord(r)&&conceptGroupOf(r)===null&&r.type!=="Beat");
+  checks.push({label:"Two maps: Gameplay = sequence only, Concept = everything else, tap detail under Steps",
+    ok:unaccounted.length===0&&gameplay.length+concept.length+tapDetail.length===records.length,
+    detail:`${gameplay.length} gameplay + ${concept.length} concept + ${tapDetail.length} tap detail = ${records.length} records; ${unaccounted.length} unaccounted`});
+  const layerCounts:[string,number][]=[
+    ["Worlds",records.filter(r=>r.type==="Area").length],
+    ["Regions",records.filter(r=>r.type==="Zone").length],
+    ["Journey (checkbox overlay)",records.filter(r=>r.type==="Stage"&&r.extra?.optional!==true).length],
+    ["Places",records.filter(r=>r.type==="Destination").length],
+    ["Steps",records.filter(r=>["Scene","Connector Scene"].includes(r.type)&&isGameplayRecord(r)).length],
+    ["Fork",records.filter(r=>r.type==="Crossroad").length],
+    ["Checkpoints",records.filter(r=>r.type==="Checkpoint").length]];
+  const deadLayers=layerCounts.filter(([,n])=>n===0).map(([n])=>n);
+  checks.push({label:"Every Gameplay layer toggle (and the Journey checkbox) has records behind it (no dead toggles)",
+    ok:deadLayers.length===0,
+    detail:layerCounts.map(([n,c])=>`${n} ${c}`).join(" · ")+(deadLayers.length?` — DEAD: ${deadLayers.join(", ")}`:"")});
+  const darkWorld=records.find(r=>r.id==="area-dark-room");
+  const darkRoom=records.find(r=>r.id==="zone-dark-room");
+  checks.push({label:"Dark World (World) contains The Dark Room (Region)",
+    ok:!!darkWorld&&!!darkRoom&&displayWorldName(darkWorld.title)==="Dark World"
+      &&darkRoom.title==="The Dark Room"&&darkRoom.parentId===darkWorld.id,
+    detail:darkWorld&&darkRoom?`World “${displayWorldName(darkWorld.title)}” › Region “${darkRoom.title}”`
+      :"Dark World / Dark Room records missing"});
   const spur=spurSequence(records);
   checks.push({label:"Deferred content is a spur, not a trail step",
     ok:spur.every(r=>!trail.some(t=>t.id===r.id)),
@@ -506,14 +662,18 @@ export function layoutValidation(records:Rec[], edges:Edge[]):{label:string;ok:b
   const fork=records.find(r=>r.type==="Crossroad");
   const astral=dests.find(d=>d.title==="The Astral Plane"), planet=dests.find(d=>d.title==="Tiny Planet House");
   let forkOk=false, forkDetail="fork/destinations missing";
-  if(fork&&astral&&planet){ const p=pos.get(fork.id)!, a=pos.get(astral.id)!, b=pos.get(planet.id)!;
-    forkOk=p.x>Math.min(a.x,b.x)&&p.x<Math.max(a.x,b.x)&&Math.abs(p.y-(a.y+b.y)/2)<40;
-    forkDetail=`fork at ${p.x},${p.y} between ${a.x},${a.y} and ${b.x},${b.y}`; }
-  checks.push({label:"Transit 1 fork between Astral Plane and Tiny Planet House (1A rose / 1B pearl diverge)",ok:forkOk,detail:forkDetail});
+  if(fork&&astral&&planet){
+    const fi=trail.findIndex(t=>t.id===fork.id), ai=trail.findIndex(t=>t.id===astral.id),
+      bi=trail.findIndex(t=>t.id===planet.id), m=layout.meta.get(fork.id)!;
+    const region=layout.regions[m.region]!;
+    forkOk=fi>ai&&fi<bi&&region.name==="Astral Plane & Tiny Planet";
+    forkDetail=`fork is Journey step ${fi+1}, between Astral Plane (${ai+1}) and Tiny Planet House (${bi+1}), inside the ${region.name} outline running ${m.dir>0?"left → right":"right → left"}`; }
+  checks.push({label:"Transit 1 fork on the line between Astral Plane and Tiny Planet House, inside the Astral outline (1A rose above its row / 1B pearl below)",ok:forkOk,detail:forkDetail});
   const orphans=records.filter(r=>!r.parentId&&r.type!=="Area");
-  const orphanBad=orphans.filter(r=>!inRect(pos.get(r.id)!,TRAY));
-  checks.push({label:"Orphans in Unplaced tray, outside territories",ok:orphanBad.length===0,
-    detail:`${orphans.length-orphanBad.length}/${orphans.length} in tray`});
+  const orphanOnGameplay=orphans.filter(isGameplayRecord);
+  checks.push({label:"Loose ends live on the Concept map, never floating on the Gameplay map",
+    ok:orphanOnGameplay.length===0,
+    detail:`${orphans.length} unparented records (${orphans.map(r=>displayType(r.type)).join(", ")||"none"}), ${orphanOnGameplay.length} drawn as gameplay`});
   void byId;
   return checks;
 }
@@ -523,30 +683,36 @@ export function layoutValidation(records:Rec[], edges:Edge[]):{label:string;ok:b
 export function taxonomyIssues(records:Rec[]):string[]{
   const issues:string[]=[]; const byId=new Map(records.map(r=>[r.id,r]));
   const dests=records.filter(r=>r.type==="Destination");
-  issues.push("Duplicate place resolved in presentation: “The Dark Room” is both a World and a Region in the data — drawn once as one territory with a combined label.");
+  const legacyDark=records.filter(r=>r.area==="The Dark Room").length;
+  if(legacyDark)
+    issues.push(`${legacyDark} records still store the World as “The Dark Room” in their area field. The World is Dark World; The Dark Room is the Region inside it. Presentation already reads it that way — the semantic-rework action (Export tab) rewrites the stored value.`);
   const stageParented=dests.filter(d=>byId.get(d.parentId)?.type==="Stage");
   if(stageParented.length)
-    issues.push(`${stageParented.length} places store a Chapter as parent. Presentation reparenting: place-parent is their Region (inside one World); the Chapter is drawn as a coloured numbered stretch of trail — time, not a container.`);
+    issues.push(`${stageParented.length} Places store a Stage record as parent. Presentation reparenting: a Place's where-parent is its Region (inside one World); its Stage is the order it is visited in on the Journey — sequence, not a container.`);
   for(const [inset,broad] of Object.entries(INSET_AREAS)){
     const ds=dests.filter(d=>d.area===inset);
-    if(ds.length) issues.push(`“${inset}” is a single-place World (${ds.map(d=>d.title).join(", ")}) — drawn as a labelled inset inside the Heart-Seed region of “${broad}”, so the place sits in exactly one broad World + Region.`);
+    if(ds.length) issues.push(`“${inset}” is a single-Place World (${ds.map(d=>d.title).join(", ")}) — its Place sits inside the “${broad}” World outline with the inset name labelled under the Place, so it still sits in exactly one broad World + Region.`);
   }
   const orphans=records.filter(r=>!r.parentId&&!["Area"].includes(r.type));
   if(orphans.length){
-    const kinds=[...new Set(orphans.map(r=>r.type))].join(", ");
-    issues.push(`${orphans.length} records have no parent (${kinds}) — placed in the labelled Unplaced tray below all territories until parented; none float inside a region.`);
+    const kinds=[...new Set(orphans.map(r=>displayType(r.type)))].join(", ");
+    issues.push(`${orphans.length} records have no parent (${kinds}) — they live on the Concept map (systems, cut lines, notes) until placed in the sequence; none float on the Gameplay map.`);
   }
   const placeholders=records.filter(r=>r.type==="Stage"&&r.role==="placeholder");
   if(placeholders.length)
-    issues.push(`${placeholders.length} placeholder chapters (${placeholders.map(r=>r.title).join("; ")}) are deferred groupings: their implemented content stays on the trail as post-Cut-Line expansion, never a gate for Cut Line A/B.`);
+    issues.push(`${placeholders.length} placeholder Stages (${placeholders.map(r=>`${stageCode(r)} ${r.title}`).join("; ")}) are deferred groupings: their implemented content stays on the Journey as post-Cut-Line expansion, never a gate for Cut Line A/B.`);
+  const beats=records.filter(r=>r.type==="Beat").length;
+  if(beats)
+    issues.push(`${beats} tap-detail records sit under Steps (inspector children + Journey audit). They are not a map layer: a Step is the smallest thing on either map.`);
   return issues;
 }
 
+
 /** Duplicate check over the live records: literal duplicates (same id,
  * same type+title, identical summary, stacked map position) and shadow
- * representations (a Route record restating a route-to edge, a Zone with
- * the same name as its Area, "contains" edges restating parentId).
- * Repeated per-scene steps (e.g. "Coupon + fragments" inside each of the
+ * representations (a legacy Route record restating the Journey, a Region
+ * with the same name as its World, "contains" edges restating parentId).
+ * Repeated per-Step tap detail (e.g. "Coupon + fragments" inside each of the
  * 11 beat scenes) are reported as repeated titles, not merged: they are
  * distinct steps in distinct scenes. Nothing here rewrites records. */
 export interface DupGroup { label:string; detail:string; ids:string[] }
@@ -576,19 +742,19 @@ export function duplicateReport(records:Rec[], edges:Edge[]):DupGroup[]{
     const types=new Set(rs.map(r=>r.type));
     if(types.size<2||[...types].every(t=>t==="Area"||t==="Zone")) continue;
     groups.push({label:`Same name, different types: ${rs.map(r=>`${displayType(r.type)} “${r.title}”`).join(" = ")}`,
-      detail:"A place, its moment and/or its item sharing one name — related, but reads as duplicates in the table.",
+      detail:"A Place, its Step and/or its item sharing one name — related, but reads as duplicates in the table.",
       ids:rs.map(r=>r.id)}); }
   const routeEdges=edges.filter(e=>e.kind==="route-to");
   const shadowRoutes=records.filter(r=>r.type==="Route"&&
     routeEdges.some(e=>e.label===r.title||e.fromId===r.id));
   if(shadowRoutes.length)
-    groups.push({label:`${shadowRoutes.length} Route records shadow route lines already drawn`,
-      detail:`The coloured chapter trail already draws each leg (${shadowRoutes.slice(0,3).map(r=>r.title).join("; ")}${shadowRoutes.length>3?"; …":""}). Route badges are off by default (Layers → Routes).`,
+    groups.push({label:`${shadowRoutes.length} legacy Route records shadow the Journey itself`,
+      detail:`The Journey already draws each leg (${shadowRoutes.slice(0,3).map(r=>r.title).join("; ")}${shadowRoutes.length>3?"; …":""}). Route records are retired and drawn on neither map.`,
       ids:shadowRoutes.map(r=>r.id)});
   for(const z of records.filter(r=>r.type==="Zone")){
     const area=records.find(r=>r.type==="Area"&&r.title===z.title);
     if(area) groups.push({label:`“${z.title}” is both a World and a Region`,
-      detail:"Drawn once on the map and merged in the tree; both records remain in the table.",
+      detail:"A World and Region sharing one name — the World should be renamed (e.g. Dark World containing The Dark Room).",
       ids:[area.id,z.id]}); }
   const containsDup=edges.filter(e=>e.kind==="contains"&&byId.get(e.toId)?.parentId===e.fromId);
   if(containsDup.length)
@@ -596,13 +762,13 @@ export function duplicateReport(records:Rec[], edges:Edge[]):DupGroup[]{
       detail:"Hierarchy is already stored as each record's parent; these edges duplicate it (hidden in the inspector, kept in exports).",
       ids:[]});
   const pos=computeLayout(records,edges);
-  const drawn=records.filter(r=>!["Area","Zone","Stage"].includes(r.type));
+  const drawn=records.filter(r=>isGameplayRecord(r)&&!["Area","Zone","Stage"].includes(r.type));
   const byPos=new Map<string,Rec[]>();
   for(const r of drawn){ const p=pos.get(r.id); if(!p) continue;
     const k=`${p.x},${p.y}`; const a=byPos.get(k)??[]; a.push(r); byPos.set(k,a); }
   for(const [k,rs] of byPos) if(rs.length>1)
     groups.push({label:`Stacked on the map at ${k}: ${rs.map(r=>`${displayType(r.type)} “${r.title}”`).join(" + ")}`,
-      detail:"Different records drawn on the exact same point (drag one to pin it elsewhere).",
+      detail:"Different records drawn on the exact same point (position is derived from Order — check for duplicate Order/parent).",
       ids:rs.map(r=>r.id)});
   return groups;
 }

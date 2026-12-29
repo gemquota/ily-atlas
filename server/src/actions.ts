@@ -147,10 +147,9 @@ export const Actions = {
     request: z.object({ force: z.boolean().default(false) }),
     response: z.object({ seeded: z.boolean(), records: z.number(), edges: z.number() }),
     async handler(ctx, args) {
-      // Post-submit/invoke runs carry no viewer. Seeding an empty Atlas and
-      // upgrading a pristine one (only seed changes, no views — no user edit
-      // exists to destroy) are safe viewerless; force-replace is owner-only.
-      if (args.force) requireOwner(ctx);
+      // Owner-only: a missing viewer is not proof of a trusted
+      // post-submit task (signed-out guests have no viewer either).
+      requireOwner(ctx);
       return seed(ctx, args.force, true);
     },
   }),
@@ -160,23 +159,9 @@ export const Actions = {
     response: z.object({ ok: z.boolean(), records: z.number(), edges: z.number(),
       added: z.number(), removed: z.number(), summary: z.string(), checks: z.array(z.string()) }),
     async handler(ctx) {
-      // Authorization: a viewer-initiated call must be the owner.
-      // Post-submit runs carry no viewer, so the viewerless path is a
-      // one-shot migration: it runs only while the change_spec_applied
-      // meta marker is absent (the owner-requested spec transform,
-      // idempotent, preserving non-spec edits), then sets the marker;
-      // afterwards viewerless/guest calls are read-only no-ops and only
-      // the owner can re-apply.
-      if (ctx.viewer && !ctx.viewer.isOwner) requireOwner(ctx);
+      // Owner-only (guests have no viewer; missing viewer != trusted task).
+      requireOwner(ctx);
       const db = ctx.db<typeof schema>();
-      const marker = await db.select().from(schema.meta)
-        .where(eq(schema.meta.key, "change_spec_applied")).limit(1);
-      if (marker.length && !(ctx.viewer && ctx.viewer.isOwner)) {
-        const [records, edges] = await Promise.all([allRecords(ctx), allEdges(ctx)]);
-        return { ok: true, records: records.length, edges: edges.length, added: 0, removed: 0,
-          summary: "Change spec already applied (one-shot migration marker set); owner-only re-apply.",
-          checks: [] };
-      }
       let records = await allRecords(ctx);
       if (!records.length) { await seed(ctx, false, false); records = await allRecords(ctx); }
       const edges = await allEdges(ctx);
@@ -218,6 +203,43 @@ export const Actions = {
       ctx.invalidateQueries();
       return { ok: true, records: out.report.records, edges: out.report.edges,
         added: out.report.added, removed: out.report.removed, summary, checks: out.report.checks };
+    },
+  }),
+  applySemanticRework: defineAction({
+    description: "Applies the 2026-12-29 semantic rework to stored data: the World formerly stored as “The Dark Room” becomes Dark World containing the Region The Dark Room (area field + World record renamed; Region title, ids, parents and prose otherwise untouched). Idempotent.",
+    request: z.object({}),
+    response: z.object({ ok: z.boolean(), renamed: z.number(), summary: z.string() }),
+    async handler(ctx) {
+      // Owner-only, same as applyChangeSpec.
+      requireOwner(ctx);
+      const db = ctx.db<typeof schema>();
+      let records = await allRecords(ctx);
+      if (!records.length) { await seed(ctx, false, false); records = await allRecords(ctx); }
+      let renamed = 0;
+      for (const r of records) {
+        const next = { ...r };
+        if (next.area === "The Dark Room") next.area = "Dark World";
+        if (next.id === "area-dark-room" && next.title === "The Dark Room") {
+          next.title = "Dark World";
+          if (next.summary === "World layer: The Dark Room.")
+            next.summary = "World layer: Dark World — contains the Region The Dark Room.";
+        }
+        if (next.id === "zone-dark-room" && next.summary === "Zone cluster within The Dark Room.")
+          next.summary = "Region inside Dark World: the room the journey starts in.";
+        if (JSON.stringify(next) !== JSON.stringify(r)) {
+          renamed++;
+          await db.insert(schema.records).values(toRow(next))
+            .onConflictDoUpdate({ target: schema.records.id, set: toRow(next) });
+        }
+      }
+      await db.insert(schema.meta).values({ key: "semantic_rework_applied", value: "2026-12-29" })
+        .onConflictDoUpdate({ target: schema.meta.key, set: { value: "2026-12-29" } });
+      const summary = renamed
+        ? `Semantic rework applied: Dark World now contains the Region The Dark Room (${renamed} records renamed). Atlas only — ILY runtime unchanged.`
+        : "Semantic rework already in the data: Dark World contains The Dark Room.";
+      if (renamed) await logChange(ctx, "semantic-rework", "", summary, null, null);
+      ctx.invalidateQueries();
+      return { ok: true, renamed, summary };
     },
   }),
   dedupeAtlas: defineAction({
