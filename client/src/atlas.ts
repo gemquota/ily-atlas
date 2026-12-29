@@ -382,7 +382,10 @@ export function computeLayout(records:Rec[], edges:Edge[]):Map<string,Pt>{
     pos.set(r.id,{x:r.x||150,y:r.y||TRAY.y+110});
   records.filter(r=>r.type==="Stage"&&r.extra?.optional===true)
     .sort((a,b)=>a.order-b.order)
-    .forEach((r,i)=>pos.set(r.id,{x:100+(i%10)*152,y:TRAY.y+215+Math.floor(i/10)*64}));
+    .forEach((r,i)=>pos.set(r.id,{x:112+(i%9)*160,y:TRAY.y+228+Math.floor(i/9)*56}));
+  records.filter(r=>r.parentId==="system-diegetic-menu"&&r.type==="Item")
+    .sort((a,b)=>a.order-b.order)
+    .forEach((r,i)=>pos.set(r.id,{x:100+i*75,y:TRAY.y+150}));
   const retention=records.filter(r=>r.parentId==="system-retention-loop")
     .sort((a,b)=>a.order-b.order);
   retention.filter(r=>r.type==="Question").forEach((r,i)=>

@@ -114,8 +114,8 @@ export function applyChangeSpecToData(
         if (!scene.completionGate && pz.completionGate) scene.completionGate = pz.completionGate;
         const tone = /Tone: ([^.]+)/.exec(pz.notes)?.[1];
         if (tone && !scene.notes.includes(tone)) scene.notes = `${scene.notes} Tone: ${tone}.`.trim();
-        for (const e of edges.filter((e) => e.fromId === pz.id)) e.fromId = scene.id;
       }
+      for (const e of edges.filter((e) => e.fromId === pz.id)) e.fromId = scene.id;
       drop.add(pz.id);
     }
     for (const rt of records.filter((r) => r.type === "Route" && !r.entryGate && !r.completionGate && !r.notes)) {
@@ -126,7 +126,14 @@ export function applyChangeSpecToData(
       removed += drop.size;
       for (let i = records.length - 1; i >= 0; i--)
         if (drop.has(records[i]!.id)) records.splice(i, 1);
-      edges = edges.filter((e) => !drop.has(e.fromId) && !drop.has(e.toId));
+      const seenEdge = new Set<string>();
+      edges = edges.filter((e) => {
+        if (drop.has(e.fromId) || drop.has(e.toId)) return false;
+        const k = `${e.fromId}|${e.kind}|${e.toId}`;
+        if (seenEdge.has(k)) return false;
+        seenEdge.add(k);
+        return true;
+      });
     }
     const m2 = byId(); void m;
     edges = edges.filter((e) => !(e.kind === "contains" && m2.get(e.toId)?.parentId === e.fromId));
@@ -197,10 +204,30 @@ export function applyChangeSpecToData(
     }
     return "";
   };
+  const STAGE_BY_ID: Record<string, { chapterId: string; stage: string; role: string }> = {
+    "stage-1-opening-approach": OLD_STAGE["Opening Approach"]!,
+    "stage-2-revelation": OLD_STAGE["Revelation"]!,
+    "stage-3-surgery": OLD_STAGE["Surgery"]!,
+    "stage-4-astral-navigation": OLD_STAGE["Astral Navigation"]!,
+    "stage-5-the-nested-world": OLD_STAGE["The Nested World"]!,
+    "stage-3a-terrarium-wonderland": { chapterId: "stage-3a-terrarium-wonderland", stage: "Stage 3A", role: "stage" },
+    "stage-6-organ-zones-house": OLD_STAGE["Organ Zones & House"]!,
+    "stage-7-reef-memories-coupons": OLD_STAGE["Reef, Memories & Coupons"]!,
+    "stage-8-finale": OLD_STAGE["Finale"]!,
+  };
+  const ancestorStage = (r: SpecRec): string => {
+    const m = byId(); let cur: SpecRec | undefined = r; const seen = new Set<string>();
+    while (cur && !seen.has(cur.id)) {
+      if (cur.type === "Stage") return cur.id;
+      seen.add(cur.id); cur = m.get(cur.parentId);
+    }
+    return "";
+  };
+  const stripStagePrefix = (s: string) => s.replace(/^Stage\s+\d+\s*[—–-]\s*/i, "").trim();
   for (const r of records) {
     if (r.type === "Question" || r.type === "Coupon") continue; /* Section 5 */
     const dest = DEST_CHAPTER[ancestorDest(r)];
-    const mapped = dest ?? OLD_STAGE[r.stage];
+    const mapped = dest ?? STAGE_BY_ID[ancestorStage(r)] ?? OLD_STAGE[r.stage] ?? OLD_STAGE[stripStagePrefix(r.stage)];
     if (mapped && r.type !== "Stage") {
       r.stage = mapped.stage;
       r.extra.chapterId = mapped.chapterId;
@@ -349,7 +376,7 @@ export function applyChangeSpecToData(
   upsertNew(blank({
     id: "item-collection-book", type: "Item", title: "Collection Book 📖 (world object → menu icon)",
     parentId: "system-diegetic-menu", stage: "Diegetic menu", role: "unlock", order: 501,
-    x: 150, y: TRAY_Y + 175,
+    x: 100, y: TRAY_Y + 150,
     summary: "A solid-colour 3D-rendered book sitting uncharacteristically on a cube in a multi-cube level. Clicking it unlocks the 📖 Collection Log icon early; if unclicked after ~3–5 quiz answers/coupons it unlocks automatically (optionally preceded by a gentle in-level prompt). The exact same 3D book model is resized into the menu icon.",
     entryGate: "Discovery: click the book on the cube. Guaranteed safety net: ~3–5 quiz answers/coupons.",
     rewards: "Unlocks the Collection Log (completed zones, quiz answers, live Coupon Pile).",
@@ -360,14 +387,14 @@ export function applyChangeSpecToData(
   upsertNew(blank({
     id: "item-menu-frame-photo", type: "Item", title: "Menu slot — Frame/Photo (Memories gallery)",
     parentId: "system-diegetic-menu", stage: "Diegetic menu", role: "unlock", order: 502,
-    x: 245, y: TRAY_Y + 175,
+    x: 175, y: TRAY_Y + 150,
     summary: "Future optional diegetic-menu icon slot: Frame/Photo opening the Memories gallery. Explicit-gated photo metadata rules still apply (locked, deliberate open).",
     tags: ["item", "unlock", "future-slot"], extra: { chapterId: "system-diegetic-menu" },
   }));
   upsertNew(blank({
     id: "item-menu-note-wave", type: "Item", title: "Menu slot — Note/Wave (ambient/track replay)",
     parentId: "system-diegetic-menu", stage: "Diegetic menu", role: "unlock", order: 503,
-    x: 340, y: TRAY_Y + 175,
+    x: 250, y: TRAY_Y + 150,
     summary: "Future optional diegetic-menu icon slot: Note/Wave for ambient/track replay.",
     tags: ["item", "unlock", "future-slot"], extra: { chapterId: "system-diegetic-menu" },
   }));
@@ -489,7 +516,7 @@ export function applyChangeSpecToData(
         ? "Transit 1B (Pearl) arrival resolve."
         : p.id === "scene-wonderland-expansion" ? "Stage 3A terrarium (Lab shrink-ray transition)."
         : "Tier 2 Star Map fast-travel hub (optional; never blocks Cut Line A/B).",
-      x: p.x ?? 100 + (i % 10) * 152, y: p.y ?? TRAY_Y + 215,
+      x: p.x ?? 112 + (i % 9) * 160, y: p.y ?? TRAY_Y + 228,
       extra: { ...(p.extra ?? {}), chapterId: (p.extra?.chapterId as string) ?? p.id },
     });
     upsertNew(rec);

@@ -247,9 +247,15 @@ export const Actions = {
           if (JSON.stringify(merged) !== JSON.stringify(scene))
             await db.insert(schema.records).values(toRow(merged))
               .onConflictDoUpdate({ target: schema.records.id, set: toRow(merged) });
-          for (const e of edges.filter((e) => e.fromId === pz.id))
+        }
+        for (const e of edges.filter((e) => e.fromId === pz.id)) {
+          const dup = edges.some((x) => x.id !== e.id && x.fromId === scene.id && x.kind === e.kind && x.toId === e.toId);
+          if (dup) await dropEdge(e.id);
+          else {
             await db.update(schema.edges).set({ fromId: scene.id, updatedAt: new Date() })
               .where(eq(schema.edges.id, e.id));
+            e.fromId = scene.id;
+          }
         }
         for (const e of edges.filter((e) => e.toId === pz.id)) await dropEdge(e.id);
         await dropRecord(pz.id); byId.delete(pz.id);

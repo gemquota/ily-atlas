@@ -57,6 +57,7 @@ export function App(){
   const bulk=useMutation(mut((a:{ids:string[];status:string})=>api.bulkStatus(a),"Bulk status applied in Atlas."));
   const seed=useMutation(mut((force:boolean)=>api.seedAtlas({force}),"ILY seed loaded into Atlas."));
   const dedupe=useMutation(mut(()=>api.dedupeAtlas({}),"Duplicates removed."));
+  const applySpec=useMutation(mut(()=>api.applyChangeSpec({}),"Change spec applied to Atlas."));
   const undo=useMutation(mut(()=>api.undo({}),"Undone.")); const redo=useMutation(mut(()=>api.redo({}),"Redone."));
   const importMut=useMutation(mut((a:any)=>api.importData(a),"Import complete."));
   const saveView=useMutation(mut((a:any)=>api.saveView(a),"View saved."));
@@ -215,7 +216,7 @@ export function App(){
         {tab==="export"&&<ExportView records={records} filtered={filtered} edges={edges} selected={selected}
           checked={checked} staged={staged} issues={[...(data?.issues??[]),...taxonomyIssues(records)]} say={say}
           onImport={(recs,eds,mode)=>importMut.mutate({records:recs,edges:eds,mode})}
-          onSeed={(force)=>seed.mutate(force)} views={data?.views??[]}
+          onSeed={(force)=>seed.mutate(force)} onApplySpec={()=>applySpec.mutate(undefined as never)} views={data?.views??[]}
           saveView={(name)=>saveView.mutate({id:`view-${Date.now().toString(36)}`,name,
             config:JSON.stringify({search,statusFilter,areaFilter,stageFilter,typeFilter,tagFilter,roleFilter,layers,statusGroups,tab})})}
           loadView={(config)=>{ try{const c=JSON.parse(config); setSearch(c.search??"");setStatusFilter(c.statusFilter??"");
@@ -441,7 +442,7 @@ function MapView(p:{records:Rec[];all:Rec[];edges:Edge[];layers:Record<string,bo
               fill="var(--dim)" fontWeight={800} pointerEvents="none"
               style={{paintOrder:"stroke",stroke:"var(--chart)",strokeWidth:clamp(3*u,2,10)}}>
               Systems &amp; retention tray — menu ★/📖 · quiz/coupons · optional chapters · unplaced</text>
-            {[["optional proposed chapters (Tier 2 hub — never block Cut Line A/B)",TRAY.y+185],
+            {[["optional proposed chapters (Tier 2 hub — never block Cut Line A/B)",TRAY.y+192],
               ["quiz questions (retention loop)",1745],["coupon pile (retention loop)",1945]].map(([label,y])=>
               <text key={label as string} x={TRAY.x+26} y={y as number} fontSize={clamp(11*u,9,34)}
                 fill="var(--dim)" fontWeight={700} pointerEvents="none"
@@ -614,7 +615,7 @@ function MapView(p:{records:Rec[];all:Rec[];edges:Edge[];layers:Record<string,bo
                     strokeWidth={clamp(1.8*u,1,7)}/>
                   <text textAnchor="middle" dy={badgeR*0.45} fontSize={badgeR*1.3} fill="#3a2a00"
                     fontWeight={800} pointerEvents="none">⚑</text></>}
-                {(r.type==="System"||r.type==="Stage")&&<>
+                {(r.type==="System"||(r.type==="Stage"&&r.extra?.optional===true))&&<>
                   <rect x={-72} y={-19} width={144}
                     height={38} rx={19}
                     fill={r.type==="System"?"var(--accent)":"var(--surface)"}
@@ -646,7 +647,7 @@ function MapView(p:{records:Rec[];all:Rec[];edges:Edge[];layers:Record<string,bo
       {/* minimap: the trail + stars, tap to refit */}
       <svg aria-label="Map overview, tap to fit" className="absolute bottom-2 right-2 rounded-lg border border-[var(--border)]"
         style={{width:150,height:110,background:"var(--surface)",opacity:0.94,cursor:"pointer"}}
-        viewBox="0 0 1620 1720" onClick={fit}>
+        viewBox="0 0 1620 2180" onClick={fit}>
         <polyline points={trailPts.map(q=>`${q.x},${q.y}`).join(" ")} fill="none"
           stroke="var(--accent)" strokeWidth={26} strokeLinejoin="round" strokeLinecap="round" opacity={0.55}/>
         {p.all.filter(r=>["Destination","Scene","Crossroad"].includes(r.type)).map(r=>{const q=pos(r);
@@ -901,7 +902,7 @@ function ChangesView(p:{staged:Staged[];setStaged:any;changes:any[];applyStaged:
 }
 function ExportView(p:{records:Rec[];filtered:Rec[];edges:Edge[];selected?:Rec;checked:Set<string>;staged:Staged[];
   issues:string[];say:(m:string)=>void;onImport:(r:Rec[],e:Edge[],m:"merge"|"replace")=>void;onSeed:(f:boolean)=>void;
-  views:any[];saveView:(n:string)=>void;loadView:(c:string)=>void;deleteView:(id:string)=>void}){
+  onApplySpec:()=>void;views:any[];saveView:(n:string)=>void;loadView:(c:string)=>void;deleteView:(id:string)=>void}){
   const [scope,setScope]=useState("filtered"); const [importText,setImportText]=useState("");
   const [mode,setMode]=useState<"merge"|"replace">("merge"); const [viewName,setViewName]=useState("");
   const [confirmReseed,setConfirmReseed]=useState(false);
@@ -950,6 +951,7 @@ function ExportView(p:{records:Rec[];filtered:Rec[];edges:Edge[];selected?:Rec;c
         <button aria-label="Import pasted text" className="btn btn-on mt-2" disabled={!importText.trim()}
           onClick={()=>doImport(importText)}>Import</button>
         <div className="mt-4 border-t border-[var(--border)] pt-3">
+          <button aria-label="Apply 2026-12-29 change spec" className="btn btn-on" onClick={p.onApplySpec}>Apply change spec</button>{" "}
           <button aria-label="Load ILY seed if empty" className="btn" onClick={()=>p.onSeed(false)}>Load ILY seed (if empty)</button>{" "}
           {!confirmReseed?<button aria-label="Re-seed from ILY source" className="btn" onClick={()=>setConfirmReseed(true)}>Re-seed from ILY source…</button>
           :<span className="text-sm">Replace all Atlas records with fresh ILY seed?{" "}
