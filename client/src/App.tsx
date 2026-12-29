@@ -137,6 +137,7 @@ export function App(){
   const dedupe=useMutation(mut(()=>api.dedupeAtlas({}),"Duplicates removed."));
   const applySpec=useMutation(mut(()=>api.applyChangeSpec({}),"Change spec applied to Atlas."));
   const applySemantic=useMutation(mut(()=>api.applySemanticRework({}),"Semantic rework applied to Atlas."));
+  const applyDarkRoom=useMutation(mut(()=>api.applyDarkRoomReport({}),"Dark Room report applied to Atlas."));
   const undo=useMutation(mut(()=>api.undo({}),"Undone.")); const redo=useMutation(mut(()=>api.redo({}),"Redone."));
   const importMut=useMutation(mut((a:any)=>api.importData(a),"Import complete."));
   const saveView=useMutation(mut((a:any)=>api.saveView(a),"View saved."));
@@ -363,7 +364,8 @@ export function App(){
           checked={checked} staged={staged} issues={[...(data?.issues??[]),...taxonomyIssues(records)]} say={say}
           onImport={(recs,eds,mode)=>importMut.mutate({records:recs,edges:eds,mode})}
           onSeed={(force)=>seed.mutate(force)} onApplySpec={()=>applySpec.mutate(undefined as never)}
-          onApplySemantic={()=>applySemantic.mutate(undefined as never)} views={data?.views??[]}
+          onApplySemantic={()=>applySemantic.mutate(undefined as never)}
+          onApplyDarkRoom={()=>applyDarkRoom.mutate(undefined as never)} views={data?.views??[]}
           saveView={(name)=>saveView.mutate({id:`view-${Date.now().toString(36)}`,name,
             config:JSON.stringify({search,statusFilter,areaFilter,stageFilter,typeFilter,tagFilter,roleFilter,layers,statusGroups,tab})})}
           loadView={(config)=>{ try{const c=JSON.parse(config); setSearch(c.search??"");setStatusFilter(c.statusFilter??"");
@@ -1591,7 +1593,7 @@ function ChangesView(p:{staged:Staged[];setStaged:any;changes:any[];applyStaged:
 }
 function ExportView(p:{records:Rec[];filtered:Rec[];edges:Edge[];selected?:Rec;checked:Set<string>;staged:Staged[];
   issues:string[];say:(m:string)=>void;onImport:(r:Rec[],e:Edge[],m:"merge"|"replace")=>void;onSeed:(f:boolean)=>void;
-  onApplySpec:()=>void;onApplySemantic:()=>void;views:any[];saveView:(n:string)=>void;loadView:(c:string)=>void;deleteView:(id:string)=>void}){
+  onApplySpec:()=>void;onApplySemantic:()=>void;onApplyDarkRoom:()=>void;views:any[];saveView:(n:string)=>void;loadView:(c:string)=>void;deleteView:(id:string)=>void}){
   const [scope,setScope]=useState("filtered"); const [importText,setImportText]=useState("");
   const [mode,setMode]=useState<"merge"|"replace">("merge"); const [viewName,setViewName]=useState("");
   const [confirmReseed,setConfirmReseed]=useState(false);
@@ -1642,6 +1644,7 @@ function ExportView(p:{records:Rec[];filtered:Rec[];edges:Edge[];selected?:Rec;c
         <div className="mt-4 border-t border-[var(--border)] pt-3">
           <button aria-label="Apply 2026-12-29 change spec" className="btn btn-on" onClick={p.onApplySpec}>Apply change spec</button>{" "}
           <button aria-label="Apply semantic rework Dark World" className="btn" onClick={p.onApplySemantic}>Apply semantic rework (Dark World)</button>{" "}
+          <button aria-label="Apply Dark Room build report 2026-12-29" className="btn" onClick={p.onApplyDarkRoom}>Apply Dark Room report (2026-12-29)</button>{" "}
           <button aria-label="Load ILY seed if empty" className="btn" onClick={()=>p.onSeed(false)}>Load ILY seed (if empty)</button>{" "}
           {!confirmReseed?<button aria-label="Re-seed from ILY source" className="btn" onClick={()=>setConfirmReseed(true)}>Re-seed from ILY source…</button>
           :<span className="text-sm">Replace all Atlas records with fresh ILY seed?{" "}

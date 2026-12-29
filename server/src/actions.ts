@@ -3,6 +3,7 @@ import { asc, desc, eq } from "drizzle-orm";
 import * as schema from "./schema";
 import seedData from "./seed.json";
 import { applyChangeSpecToData, type SpecRec, type SpecEdge } from "./changeSpec";
+import { applyDarkRoomReportToData } from "./darkRoomReport";
 
 const S = (max = 4000) => z.string().max(max).default("");
 export const recordSchema = z.object({
@@ -240,6 +241,32 @@ export const Actions = {
       if (renamed) await logChange(ctx, "semantic-rework", "", summary, null, null);
       ctx.invalidateQueries();
       return { ok: true, renamed, summary };
+    },
+  }),
+  applyDarkRoomReport: defineAction({
+    description: "Applies the 2026-12-29 ILY Dark Room build report: adds tap-flash/sparkle/hold-growth/ripple mechanic records and records audit evidence plus the exact ✅ blockers (moto check owed, ripple wavefront not visually verified) on Dark World, The Dark Room and Transit 0 — status stays implemented-unverified, not implemented-live. Idempotent.",
+    request: z.object({}),
+    response: z.object({ ok: z.boolean(), added: z.number(), updated: z.number(), summary: z.string() }),
+    async handler(ctx) {
+      // Owner-only, same as applyChangeSpec.
+      requireOwner(ctx);
+      const db = ctx.db<typeof schema>();
+      let records = await allRecords(ctx);
+      if (!records.length) { await seed(ctx, false, false); records = await allRecords(ctx); }
+      const out = applyDarkRoomReportToData(records as SpecRec[]);
+      const nextRecs = out.records.map((r) => recordSchema.parse(r));
+      const before = new Map(records.map((r) => [r.id, JSON.stringify({ ...r, createdAt: "", updatedAt: "" })]));
+      for (const r of nextRecs) {
+        if (before.get(r.id) === JSON.stringify({ ...r, createdAt: "", updatedAt: "" })) continue;
+        await db.insert(schema.records).values(toRow(r))
+          .onConflictDoUpdate({ target: schema.records.id, set: toRow(r) });
+      }
+      await db.insert(schema.meta).values({ key: "dark_room_report_applied", value: "2026-12-29" })
+        .onConflictDoUpdate({ target: schema.meta.key, set: { value: "2026-12-29" } });
+      if (out.added || out.updated)
+        await logChange(ctx, "dark-room-report", "area-dark-room", out.summary, null, null);
+      ctx.invalidateQueries();
+      return { ok: true, added: out.added, updated: out.updated, summary: out.summary };
     },
   }),
   dedupeAtlas: defineAction({
