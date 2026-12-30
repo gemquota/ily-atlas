@@ -4,6 +4,8 @@ import * as schema from "./schema";
 import seedData from "./seed.json";
 import { applyChangeSpecToData, type SpecRec, type SpecEdge } from "./changeSpec";
 import { applyDarkRoomReportToData } from "./darkRoomReport";
+import { validateImport, RECORD_STATUSES } from "./importValidation";
+import { runBatch, type BatchDb } from "./atomic";
 
 const S = (max = 4000) => z.string().max(max).default("");
 export const recordSchema = z.object({
@@ -32,12 +34,19 @@ type Rec = z.infer<typeof recordSchema>;
 type Edge = z.infer<typeof edgeSchema>;
 
 function requireOwner(ctx: Ctx) {
-  if (!ctx.viewer || !ctx.viewer.isOwner) throw new Error("Owner-only: this Atlas can be edited only by its owner.");
+  // Missing viewer is never trusted (signed-out guests have none either);
+  // only an explicit owner flag passes. Spoofed/truthy shapes fail.
+  if (!ctx.viewer || ctx.viewer.isOwner !== true) throw new Error("Owner-only: this Atlas can be edited only by its owner.");
 }
+type Db = ReturnType<Ctx["db"]>;
+/** One batch = one transaction: multi-step mutations land whole or not at all. */
+const batchAll = (db: Db, stmts: unknown[]) => runBatch(db as unknown as BatchDb, stmts);
 function toRec(r: typeof schema.records.$inferSelect): Rec {
   let tags: string[] = []; let extra: Record<string, unknown> = {};
-  try { tags = JSON.parse(r.tags); } catch { /* keep */ }
-  try { extra = JSON.parse(r.extra); } catch { /* keep */ }
+  // Corrupt stored JSON fails loudly naming the record; silently
+  // substituting []/{} would disguise data loss as empty state.
+  try { tags = JSON.parse(r.tags); } catch { throw new Error(`Corrupt stored tags JSON on record ${r.id}; original preserved, repair before continuing.`); }
+  try { extra = JSON.parse(r.extra); } catch { throw new Error(`Corrupt stored extra JSON on record ${r.id}; original preserved, repair before continuing.`); }
   return { id: r.id, type: r.type, title: r.title, parentId: r.parentId, area: r.area, zone: r.zone, stage: r.stage,
     destination: r.destination, scene: r.scene, order: r.ord, status: r.status, role: (r.role ?? "") as Rec["role"], summary: r.summary,
     entryGate: r.entryGate, completionGate: r.completionGate, minTaps: r.minTaps, minActions: r.minActions,
@@ -54,10 +63,13 @@ function toRow(r: Rec) {
     dependencies: r.dependencies, source: r.source, verification: r.verification, notes: r.notes,
     tags: JSON.stringify(r.tags), x: r.x, y: r.y, extra: JSON.stringify(r.extra), updatedAt: new Date() };
 }
-async function logChange(ctx: Ctx, kind: string, recordId: string, summary: string, before: unknown, after: unknown) {
-  await ctx.db<typeof schema>().insert(schema.changes).values({
+function changeStmt(db: Db, kind: string, recordId: string, summary: string, before: unknown, after: unknown) {
+  return db.insert(schema.changes).values({
     kind, recordId, summary, beforeJson: before == null ? "" : JSON.stringify(before),
     afterJson: after == null ? "" : JSON.stringify(after) });
+}
+async function logChange(ctx: Ctx, kind: string, recordId: string, summary: string, before: unknown, after: unknown) {
+  await changeStmt(ctx.db<typeof schema>(), kind, recordId, summary, before, after);
 }
 async function allRecords(ctx: Ctx): Promise<Rec[]> {
   const rows = await ctx.db<typeof schema>().select().from(schema.records).orderBy(asc(schema.records.ord), asc(schema.records.id));
@@ -68,15 +80,7 @@ async function allEdges(ctx: Ctx): Promise<Edge[]> {
   return rows.map((e) => ({ id: e.id, fromId: e.fromId, toId: e.toId, kind: e.kind, label: e.label, status: e.status }));
 }
 function validate(records: Rec[], edges: Edge[]): string[] {
-  const issues: string[] = []; const ids = new Set<string>();
-  for (const r of records) { if (ids.has(r.id)) issues.push(`Duplicate id: ${r.id}`); ids.add(r.id); }
-  for (const r of records) if (r.parentId && !ids.has(r.parentId)) issues.push(`Orphan: ${r.id} parent ${r.parentId} missing`);
-  for (const e of edges) { if (!ids.has(e.fromId)) issues.push(`Broken edge ${e.id}: from ${e.fromId} missing`);
-    if (!ids.has(e.toId)) issues.push(`Broken edge ${e.id}: to ${e.toId} missing`); }
-  const parent = new Map(records.map((r) => [r.id, r.parentId]));
-  for (const r of records) { const seen = new Set<string>(); let cur: string | undefined = r.id;
-    while (cur) { if (seen.has(cur)) { issues.push(`Cycle through ${r.id}`); break; } seen.add(cur); cur = parent.get(cur) || undefined; } }
-  return [...new Set(issues)].slice(0, 200);
+  return validateImport(records, edges);
 }
 async function seed(ctx: Ctx, forceArg: boolean, canUpgrade: boolean) {
   let force = forceArg;
@@ -94,35 +98,39 @@ async function seed(ctx: Ctx, forceArg: boolean, canUpgrade: boolean) {
   const data = seedData as unknown as { records: unknown[]; edges: unknown[] };
   const recs = data.records.map((r) => recordSchema.parse(r));
   const eds = data.edges.map((e) => edgeSchema.parse(e));
-  if (force) { await db.delete(schema.edges); await db.delete(schema.records); }
-  for (let i = 0; i < recs.length; i += 50) await db.insert(schema.records).values(recs.slice(i, i + 50).map(toRow));
-  for (let i = 0; i < eds.length; i += 50) await db.insert(schema.edges).values(eds.slice(i, i + 50).map((e) => ({ ...e, updatedAt: new Date() })));
-  await logChange(ctx, "seed", "", `Seeded ${recs.length} records / ${eds.length} edges from ILY source`, null, null);
+  const seedIssues = validateImport(recs, eds);
+  if (seedIssues.length) throw new Error(`Seed rejected: ${seedIssues.slice(0, 5).join("; ")}`);
+  const stmts: unknown[] = [];
+  if (force) stmts.push(db.delete(schema.edges), db.delete(schema.records));
+  for (let i = 0; i < recs.length; i += 50) stmts.push(db.insert(schema.records).values(recs.slice(i, i + 50).map(toRow)));
+  for (let i = 0; i < eds.length; i += 50) stmts.push(db.insert(schema.edges).values(eds.slice(i, i + 50).map((e) => ({ ...e, updatedAt: new Date() }))));
+  stmts.push(changeStmt(db, "seed", "", `Seeded ${recs.length} records / ${eds.length} edges from ILY source`, null, null));
+  await batchAll(db, stmts);
   ctx.invalidateQueries();
   return { seeded: true, records: recs.length, edges: eds.length };
 }
-async function applySnapshot(ctx: Ctx, kind: string, json: string) {
-  const db = ctx.db<typeof schema>();
+/** Statements restoring one change snapshot; caller batches them with the undone-flag update so undo/redo is atomic. */
+function snapshotStmts(db: Db, kind: string, json: string): unknown[] {
   if (kind.startsWith("record")) {
-    if (!json) return;
+    if (!json) return [];
     const snap = JSON.parse(json) as Rec | null;
-    // snapshot carries the record to restore, or {deleted:id}
     const del = (snap as unknown as { deleted?: string })?.deleted;
-    if (del) { await db.delete(schema.records).where(eq(schema.records.id, del)); return; }
+    if (del) return [db.delete(schema.records).where(eq(schema.records.id, del))];
     if (snap) { const r = recordSchema.parse(snap);
-      await db.insert(schema.records).values(toRow(r)).onConflictDoUpdate({ target: schema.records.id, set: toRow(r) }); }
+      return [db.insert(schema.records).values(toRow(r)).onConflictDoUpdate({ target: schema.records.id, set: toRow(r) })]; }
   } else if (kind.startsWith("edge")) {
-    if (!json) return;
+    if (!json) return [];
     const snap = JSON.parse(json) as Edge | { deleted: string };
-    if ("deleted" in snap && snap.deleted) { await db.delete(schema.edges).where(eq(schema.edges.id, snap.deleted)); return; }
+    if ("deleted" in snap && snap.deleted) return [db.delete(schema.edges).where(eq(schema.edges.id, snap.deleted))];
     const e = edgeSchema.parse(snap);
-    await db.insert(schema.edges).values({ ...e, updatedAt: new Date() })
-      .onConflictDoUpdate({ target: schema.edges.id, set: { ...e, updatedAt: new Date() } });
+    return [db.insert(schema.edges).values({ ...e, updatedAt: new Date() })
+      .onConflictDoUpdate({ target: schema.edges.id, set: { ...e, updatedAt: new Date() } })];
   } else if (kind === "bulk-status") {
-    if (!json) return;
+    if (!json) return [];
     const arr = JSON.parse(json) as { id: string; status: string }[];
-    for (const a of arr) await db.update(schema.records).set({ status: a.status, updatedAt: new Date() }).where(eq(schema.records.id, a.id));
+    return arr.map((a) => db.update(schema.records).set({ status: a.status, updatedAt: new Date() }).where(eq(schema.records.id, a.id)));
   }
+  return [];
 }
 
 export const Actions = {
@@ -173,22 +181,23 @@ export const Actions = {
       const beforeEdge = new Map(edges.map((e) => [e.id, JSON.stringify(e)]));
       const nextRecIds = new Set(nextRecs.map((r) => r.id));
       const nextEdgeIds = new Set(nextEdges.map((e) => e.id));
+      const stmts: unknown[] = [];
       for (const e of edges) if (!nextEdgeIds.has(e.id))
-        await db.delete(schema.edges).where(eq(schema.edges.id, e.id));
+        stmts.push(db.delete(schema.edges).where(eq(schema.edges.id, e.id)));
       for (const r of records) if (!nextRecIds.has(r.id))
-        await db.delete(schema.records).where(eq(schema.records.id, r.id));
+        stmts.push(db.delete(schema.records).where(eq(schema.records.id, r.id)));
       let changed = 0;
       for (const r of nextRecs) {
         if (beforeRec.get(r.id) === JSON.stringify({ ...r, createdAt: "", updatedAt: "" })) continue;
         changed++;
-        await db.insert(schema.records).values(toRow(r))
-          .onConflictDoUpdate({ target: schema.records.id, set: toRow(r) });
+        stmts.push(db.insert(schema.records).values(toRow(r))
+          .onConflictDoUpdate({ target: schema.records.id, set: toRow(r) }));
       }
       for (const e of nextEdges) {
         if (beforeEdge.get(e.id) === JSON.stringify(e)) continue;
         changed++;
-        await db.insert(schema.edges).values({ ...e, updatedAt: new Date() })
-          .onConflictDoUpdate({ target: schema.edges.id, set: { ...e, updatedAt: new Date() } });
+        stmts.push(db.insert(schema.edges).values({ ...e, updatedAt: new Date() })
+          .onConflictDoUpdate({ target: schema.edges.id, set: { ...e, updatedAt: new Date() } }));
       }
       const summary = changed || out.report.removed
         ? `Change spec applied: ${out.report.records} records / ${out.report.edges} edges ` +
@@ -197,10 +206,11 @@ export const Actions = {
           `${out.report.undefinedFixed} undefined. summaries fixed). ` +
           `Checks: ${out.report.checks.join("; ")}. Atlas only — ILY runtime unchanged.`
         : `Change spec already applied: ${out.report.records} records / ${out.report.edges} edges. Checks: ${out.report.checks.join("; ")}.`;
-      await db.insert(schema.meta).values({ key: "change_spec_applied", value: "2026-12-29" })
-        .onConflictDoUpdate({ target: schema.meta.key, set: { value: "2026-12-29" } });
+      stmts.push(db.insert(schema.meta).values({ key: "change_spec_applied", value: "2026-12-29" })
+        .onConflictDoUpdate({ target: schema.meta.key, set: { value: "2026-12-29" } }));
       if (changed || out.report.removed)
-        await logChange(ctx, "change-spec", "", summary, null, null);
+        stmts.push(changeStmt(db, "change-spec", "", summary, null, null));
+      await batchAll(db, stmts);
       ctx.invalidateQueries();
       return { ok: true, records: out.report.records, edges: out.report.edges,
         added: out.report.added, removed: out.report.removed, summary, checks: out.report.checks };
@@ -217,6 +227,7 @@ export const Actions = {
       let records = await allRecords(ctx);
       if (!records.length) { await seed(ctx, false, false); records = await allRecords(ctx); }
       let renamed = 0;
+      const stmts: unknown[] = [];
       for (const r of records) {
         const next = { ...r };
         if (next.area === "The Dark Room") next.area = "Dark World";
@@ -229,16 +240,17 @@ export const Actions = {
           next.summary = "Region inside Dark World: the room the journey starts in.";
         if (JSON.stringify(next) !== JSON.stringify(r)) {
           renamed++;
-          await db.insert(schema.records).values(toRow(next))
-            .onConflictDoUpdate({ target: schema.records.id, set: toRow(next) });
+          stmts.push(db.insert(schema.records).values(toRow(next))
+            .onConflictDoUpdate({ target: schema.records.id, set: toRow(next) }));
         }
       }
-      await db.insert(schema.meta).values({ key: "semantic_rework_applied", value: "2026-12-29" })
-        .onConflictDoUpdate({ target: schema.meta.key, set: { value: "2026-12-29" } });
       const summary = renamed
         ? `Semantic rework applied: Dark World now contains the Region The Dark Room (${renamed} records renamed). Atlas only — ILY runtime unchanged.`
         : "Semantic rework already in the data: Dark World contains The Dark Room.";
-      if (renamed) await logChange(ctx, "semantic-rework", "", summary, null, null);
+      stmts.push(db.insert(schema.meta).values({ key: "semantic_rework_applied", value: "2026-12-29" })
+        .onConflictDoUpdate({ target: schema.meta.key, set: { value: "2026-12-29" } }));
+      if (renamed) stmts.push(changeStmt(db, "semantic-rework", "", summary, null, null));
+      await batchAll(db, stmts);
       ctx.invalidateQueries();
       return { ok: true, renamed, summary };
     },
@@ -256,15 +268,17 @@ export const Actions = {
       const out = applyDarkRoomReportToData(records as SpecRec[]);
       const nextRecs = out.records.map((r) => recordSchema.parse(r));
       const before = new Map(records.map((r) => [r.id, JSON.stringify({ ...r, createdAt: "", updatedAt: "" })]));
+      const stmts: unknown[] = [];
       for (const r of nextRecs) {
         if (before.get(r.id) === JSON.stringify({ ...r, createdAt: "", updatedAt: "" })) continue;
-        await db.insert(schema.records).values(toRow(r))
-          .onConflictDoUpdate({ target: schema.records.id, set: toRow(r) });
+        stmts.push(db.insert(schema.records).values(toRow(r))
+          .onConflictDoUpdate({ target: schema.records.id, set: toRow(r) }));
       }
-      await db.insert(schema.meta).values({ key: "dark_room_report_applied", value: "2026-12-29" })
-        .onConflictDoUpdate({ target: schema.meta.key, set: { value: "2026-12-29" } });
+      stmts.push(db.insert(schema.meta).values({ key: "dark_room_report_applied", value: "2026-12-29" })
+        .onConflictDoUpdate({ target: schema.meta.key, set: { value: "2026-12-29" } }));
       if (out.added || out.updated)
-        await logChange(ctx, "dark-room-report", "area-dark-room", out.summary, null, null);
+        stmts.push(changeStmt(db, "dark-room-report", "area-dark-room", out.summary, null, null));
+      await batchAll(db, stmts);
       ctx.invalidateQueries();
       return { ok: true, added: out.added, updated: out.updated, summary: out.summary };
     },
@@ -278,10 +292,14 @@ export const Actions = {
       const records = await allRecords(ctx); const edges = await allEdges(ctx);
       const byId = new Map(records.map((r) => [r.id, r]));
       let removedRecords = 0, removedEdges = 0;
-      const dropRecord = async (id: string) => {
-        await db.delete(schema.records).where(eq(schema.records.id, id)); removedRecords++; };
-      const dropEdge = async (id: string) => {
-        await db.delete(schema.edges).where(eq(schema.edges.id, id)); removedEdges++; };
+      const stmts: unknown[] = [];
+      const dropped = new Set<string>();
+      const dropRecord = (id: string) => {
+        if (dropped.has("r:" + id)) return; dropped.add("r:" + id);
+        stmts.push(db.delete(schema.records).where(eq(schema.records.id, id))); removedRecords++; };
+      const dropEdge = (id: string) => {
+        if (dropped.has("e:" + id)) return; dropped.add("e:" + id);
+        stmts.push(db.delete(schema.edges).where(eq(schema.edges.id, id))); removedEdges++; };
       // Puzzle/Message whose summary exactly matches a Scene under the same
       // parent are shadows of that Scene; merge puzzle-only fields first.
       for (const pz of records.filter((r) => r.type === "Puzzle" || r.type === "Message")) {
@@ -294,34 +312,35 @@ export const Actions = {
           const tone = /Tone: ([^.]+)/.exec(pz.notes)?.[1];
           if (tone && !merged.notes.includes(tone)) merged.notes = `${merged.notes} Tone: ${tone}.`.trim();
           if (JSON.stringify(merged) !== JSON.stringify(scene))
-            await db.insert(schema.records).values(toRow(merged))
-              .onConflictDoUpdate({ target: schema.records.id, set: toRow(merged) });
+            stmts.push(db.insert(schema.records).values(toRow(merged))
+              .onConflictDoUpdate({ target: schema.records.id, set: toRow(merged) }));
         }
         for (const e of edges.filter((e) => e.fromId === pz.id)) {
           const dup = edges.some((x) => x.id !== e.id && x.fromId === scene.id && x.kind === e.kind && x.toId === e.toId);
-          if (dup) await dropEdge(e.id);
+          if (dup) dropEdge(e.id);
           else {
-            await db.update(schema.edges).set({ fromId: scene.id, updatedAt: new Date() })
-              .where(eq(schema.edges.id, e.id));
+            stmts.push(db.update(schema.edges).set({ fromId: scene.id, updatedAt: new Date() })
+              .where(eq(schema.edges.id, e.id)));
             e.fromId = scene.id;
           }
         }
-        for (const e of edges.filter((e) => e.toId === pz.id)) await dropEdge(e.id);
-        await dropRecord(pz.id); byId.delete(pz.id);
+        for (const e of edges.filter((e) => e.toId === pz.id)) dropEdge(e.id);
+        dropRecord(pz.id); byId.delete(pz.id);
       }
       // Route records restating a route-to leg, with no unique fields.
       for (const rt of records.filter((r) => r.type === "Route" && !r.entryGate && !r.completionGate && !r.notes)) {
         if (!edges.some((e) => e.kind === "route-to" && (e.label === rt.title || e.fromId === rt.id))) continue;
-        for (const e of edges.filter((e) => e.fromId === rt.id || e.toId === rt.id)) await dropEdge(e.id);
-        await dropRecord(rt.id); byId.delete(rt.id);
+        for (const e of edges.filter((e) => e.fromId === rt.id || e.toId === rt.id)) dropEdge(e.id);
+        dropRecord(rt.id); byId.delete(rt.id);
       }
       // Contains edges that merely restate parentId.
       for (const e of edges.filter((e) => e.kind === "contains" && byId.get(e.toId)?.parentId === e.fromId))
-        await dropEdge(e.id);
+        dropEdge(e.id);
       const summary = removedRecords || removedEdges
         ? `Removed ${removedRecords} shadow duplicate records and ${removedEdges} duplicate edges.`
         : "No shadow duplicates found.";
-      await logChange(ctx, "dedupe", "", summary, null, null);
+      stmts.push(changeStmt(db, "dedupe", "", summary, null, null));
+      await batchAll(db, stmts);
       ctx.invalidateQueries();
       return { ok: true, removedRecords, removedEdges, summary };
     },
@@ -335,11 +354,14 @@ export const Actions = {
       const records = await allRecords(ctx);
       const before = records.find((x) => x.id === r.id) ?? null;
       const next = before ? records.map((x) => (x.id === r.id ? r : x)) : [...records, r];
-      const issues = validate(next, await allEdges(ctx)).filter((i) => i.startsWith("Cycle"));
+      const issues = validate(next, await allEdges(ctx))
+        .filter((i) => i.startsWith("Cycle") || i.startsWith(`Invalid status: ${r.id} `));
       if (issues.length) throw new Error(issues[0]);
-      await db.insert(schema.records).values(toRow(r)).onConflictDoUpdate({ target: schema.records.id, set: toRow(r) });
-      await logChange(ctx, "record-upsert", r.id, `${before ? "Edited" : "Added"} ${r.type} “${r.title}”`,
-        before ?? { deleted: r.id }, r);
+      await batchAll(db, [
+        db.insert(schema.records).values(toRow(r)).onConflictDoUpdate({ target: schema.records.id, set: toRow(r) }),
+        changeStmt(db, "record-upsert", r.id, `${before ? "Edited" : "Added"} ${r.type} “${r.title}”`,
+          before ?? { deleted: r.id }, r),
+      ]);
       ctx.invalidateQueries();
       return { ok: true, issues: validate(next, await allEdges(ctx)) };
     },
@@ -351,8 +373,10 @@ export const Actions = {
     async handler(ctx, args) {
       requireOwner(ctx); const db = ctx.db<typeof schema>();
       const before = (await allRecords(ctx)).find((x) => x.id === args.id) ?? null;
-      await db.delete(schema.records).where(eq(schema.records.id, args.id));
-      await logChange(ctx, "record-delete", args.id, `Deleted ${before?.type ?? "record"} “${before?.title ?? args.id}”`, before, { deleted: args.id });
+      await batchAll(db, [
+        db.delete(schema.records).where(eq(schema.records.id, args.id)),
+        changeStmt(db, "record-delete", args.id, `Deleted ${before?.type ?? "record"} “${before?.title ?? args.id}”`, before, { deleted: args.id }),
+      ]);
       ctx.invalidateQueries(); return { ok: true };
     },
   }),
@@ -362,10 +386,15 @@ export const Actions = {
     response: z.object({ ok: z.boolean() }),
     async handler(ctx, args) {
       requireOwner(ctx); const db = ctx.db<typeof schema>(); const e = args.edge;
+      const known = new Set((await allRecords(ctx)).map((r) => r.id));
+      if (!known.has(e.fromId) || !known.has(e.toId))
+        throw new Error(`Broken edge ${e.id}: endpoint ${!known.has(e.fromId) ? e.fromId : e.toId} missing`);
       const before = (await allEdges(ctx)).find((x) => x.id === e.id) ?? null;
-      await db.insert(schema.edges).values({ ...e, updatedAt: new Date() })
-        .onConflictDoUpdate({ target: schema.edges.id, set: { ...e, updatedAt: new Date() } });
-      await logChange(ctx, "edge-upsert", e.id, `${before ? "Edited" : "Added"} edge ${e.fromId} —${e.kind}→ ${e.toId}`, before ?? { deleted: e.id }, e);
+      await batchAll(db, [
+        db.insert(schema.edges).values({ ...e, updatedAt: new Date() })
+          .onConflictDoUpdate({ target: schema.edges.id, set: { ...e, updatedAt: new Date() } }),
+        changeStmt(db, "edge-upsert", e.id, `${before ? "Edited" : "Added"} edge ${e.fromId} —${e.kind}→ ${e.toId}`, before ?? { deleted: e.id }, e),
+      ]);
       ctx.invalidateQueries(); return { ok: true };
     },
   }),
@@ -376,8 +405,10 @@ export const Actions = {
     async handler(ctx, args) {
       requireOwner(ctx); const db = ctx.db<typeof schema>();
       const before = (await allEdges(ctx)).find((x) => x.id === args.id) ?? null;
-      await db.delete(schema.edges).where(eq(schema.edges.id, args.id));
-      await logChange(ctx, "edge-delete", args.id, `Deleted edge ${before?.fromId ?? ""} → ${before?.toId ?? args.id}`, before, { deleted: args.id });
+      await batchAll(db, [
+        db.delete(schema.edges).where(eq(schema.edges.id, args.id)),
+        changeStmt(db, "edge-delete", args.id, `Deleted edge ${before?.fromId ?? ""} → ${before?.toId ?? args.id}`, before, { deleted: args.id }),
+      ]);
       ctx.invalidateQueries(); return { ok: true };
     },
   }),
@@ -387,12 +418,18 @@ export const Actions = {
     response: z.object({ ok: z.boolean(), count: z.number() }),
     async handler(ctx, args) {
       requireOwner(ctx); const db = ctx.db<typeof schema>();
+      if (!(RECORD_STATUSES as readonly string[]).includes(args.status))
+        throw new Error(`Invalid status: ${JSON.stringify(args.status)} (known: ${RECORD_STATUSES.join(", ")})`);
       const records = await allRecords(ctx);
-      const before = records.filter((r) => args.ids.includes(r.id)).map((r) => ({ id: r.id, status: r.status }));
-      for (const id of args.ids) await db.update(schema.records).set({ status: args.status, updatedAt: new Date() }).where(eq(schema.records.id, id));
-      await logChange(ctx, "bulk-status", "", `Status → ${args.status} for ${args.ids.length} records`, before,
-        args.ids.map((id) => ({ id, status: args.status })));
-      ctx.invalidateQueries(); return { ok: true, count: args.ids.length };
+      const existing = new Set(records.map((r) => r.id));
+      const ids = [...new Set(args.ids)].filter((id) => existing.has(id));
+      const before = records.filter((r) => ids.includes(r.id)).map((r) => ({ id: r.id, status: r.status }));
+      await batchAll(db, [
+        ...ids.map((id) => db.update(schema.records).set({ status: args.status, updatedAt: new Date() }).where(eq(schema.records.id, id))),
+        changeStmt(db, "bulk-status", "", `Status → ${args.status} for ${ids.length} records`, before,
+          ids.map((id) => ({ id, status: args.status }))),
+      ]);
+      ctx.invalidateQueries(); return { ok: true, count: ids.length };
     },
   }),
   importData: defineAction({
@@ -402,17 +439,25 @@ export const Actions = {
     response: z.object({ ok: z.boolean(), records: z.number(), edges: z.number(), issues: z.array(z.string()) }),
     async handler(ctx, args) {
       requireOwner(ctx); const db = ctx.db<typeof schema>();
-      const issues = validate(args.records, args.edges);
-      if (issues.some((i) => i.startsWith("Duplicate") || i.startsWith("Cycle")))
-        throw new Error(`Import rejected: ${issues.find((i) => i.startsWith("Duplicate") || i.startsWith("Cycle"))}`);
-      if (args.mode === "replace") { await db.delete(schema.edges); await db.delete(schema.records); }
-      for (let i = 0; i < args.records.length; i += 50)
-        for (const r of args.records.slice(i, i + 50))
-          await db.insert(schema.records).values(toRow(r)).onConflictDoUpdate({ target: schema.records.id, set: toRow(r) });
+      // Pre-write validation: reject the whole import before any row is
+      // touched. Merge imports may reference records already in the DB.
+      const knownIds = args.mode === "merge"
+        ? new Set((await allRecords(ctx)).map((r) => r.id)) : new Set<string>();
+      const issues = validateImport(args.records, args.edges, knownIds);
+      if (issues.length)
+        throw new Error(`Import rejected: ${issues.slice(0, 5).join("; ")}${issues.length > 5 ? ` (+${issues.length - 5} more)` : ""}`);
+      // Atomic write: deletes + upserts + change log in ONE batch, so a
+      // mid-write failure leaves the previous Atlas intact (planImportOps
+      // in atomic.ts is the tested write order).
+      const stmts: unknown[] = [];
+      if (args.mode === "replace") stmts.push(db.delete(schema.edges), db.delete(schema.records));
+      for (const r of args.records)
+        stmts.push(db.insert(schema.records).values(toRow(r)).onConflictDoUpdate({ target: schema.records.id, set: toRow(r) }));
       for (const e of args.edges)
-        await db.insert(schema.edges).values({ ...e, updatedAt: new Date() })
-          .onConflictDoUpdate({ target: schema.edges.id, set: { ...e, updatedAt: new Date() } });
-      await logChange(ctx, "import", "", `Imported (${args.mode}) ${args.records.length} records / ${args.edges.length} edges`, null, null);
+        stmts.push(db.insert(schema.edges).values({ ...e, updatedAt: new Date() })
+          .onConflictDoUpdate({ target: schema.edges.id, set: { ...e, updatedAt: new Date() } }));
+      stmts.push(changeStmt(db, "import", "", `Imported (${args.mode}) ${args.records.length} records / ${args.edges.length} edges`, null, null));
+      await batchAll(db, stmts);
       ctx.invalidateQueries();
       return { ok: true, records: args.records.length, edges: args.edges.length, issues };
     },
@@ -425,8 +470,8 @@ export const Actions = {
       const rows = await db.select().from(schema.changes).where(eq(schema.changes.undone, 0)).orderBy(desc(schema.changes.id)).limit(20);
       const c = rows.find((r) => ["record-upsert", "record-delete", "edge-upsert", "edge-delete", "bulk-status"].includes(r.kind));
       if (!c) return { ok: false, summary: "Nothing to undo." };
-      await applySnapshot(ctx, c.kind, c.beforeJson);
-      await db.update(schema.changes).set({ undone: 1 }).where(eq(schema.changes.id, c.id));
+      await batchAll(db, [...snapshotStmts(db, c.kind, c.beforeJson),
+        db.update(schema.changes).set({ undone: 1 }).where(eq(schema.changes.id, c.id))]);
       ctx.invalidateQueries(); return { ok: true, summary: `Undid: ${c.summary}` };
     },
   }),
@@ -437,8 +482,8 @@ export const Actions = {
       requireOwner(ctx); const db = ctx.db<typeof schema>();
       const rows = await db.select().from(schema.changes).where(eq(schema.changes.undone, 1)).orderBy(desc(schema.changes.id)).limit(1);
       const c = rows[0]; if (!c) return { ok: false, summary: "Nothing to redo." };
-      await applySnapshot(ctx, c.kind, c.afterJson);
-      await db.update(schema.changes).set({ undone: 0 }).where(eq(schema.changes.id, c.id));
+      await batchAll(db, [...snapshotStmts(db, c.kind, c.afterJson),
+        db.update(schema.changes).set({ undone: 0 }).where(eq(schema.changes.id, c.id))]);
       ctx.invalidateQueries(); return { ok: true, summary: `Redid: ${c.summary}` };
     },
   }),
