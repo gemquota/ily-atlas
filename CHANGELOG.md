@@ -1,19 +1,15 @@
 # Changelog
 
-## 2026-12-29 — Dark Room report + semantic rework snapshot
+## 2026-12-31 — Source-only snapshot refresh
 
-- Pushed latest ILY Atlas source to `gemquota/ILY-Atlas` (`main`),
-  source-only, on top of `1fdd01b` (nested fullscreen map, no dead space).
-- Added `server/src/darkRoomReport.ts` and the `applyDarkRoomReport` /
-  `applySemanticRework` actions: Dark World contains the Region
-  The Dark Room; tap-flash / sparkle / hold-growth / ripple mechanic
-  records and audit evidence recorded with exact blockers (device check
-  owed, ripple wavefront not visually verified) — status stays
-  implemented-unverified, not implemented-live.
-- Excluded by design: live database, data rows (empty `seed.json` stub),
-  photos/media, secrets, `node_modules`, build output, audits.
-  Scanned the staged snapshot for secrets, data and photo references
-  before pushing.
+- Latest ILY Atlas source: hexagon/square/triangle tessellation map with
+  multi-select Worlds, smooth configuration glide, hex-resolution slider
+  and nest tiers, palettes, Story + Metaphor tabs, Upgrades/Item Map,
+  Kafka House / Stage-2 reorganisation, Alice in Wonderland and
+  Caldera Minima chain, ILY updates through vD:0.19.24.
+- Excluded by design: live database, data rows (empty `seed.json` and
+  `storySnapshot.json` stubs), photos/media, secrets, `node_modules`,
+  build output, audits. Device (moto g57) verification still owed.
 
 ## 2026-12-29 — Initial source-only snapshot
 
