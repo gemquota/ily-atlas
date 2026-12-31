@@ -40,12 +40,13 @@ type Tab = "map"|"concepts"|"upgrades"|"story"|"table"|"tree"|"dashboard"|"audit
  * minimap, legend. All start minimised; one drawer open at a time
  * on phones, left + bottom may coexist on larger screens. */
 const BOTTOM_TABS: Tab[] = ["upgrades","story","table","tree","dashboard","audit","changes","export"];
-/* Send-ready recipient view: anyone who is not the owner gets the
- * Atlas itself — maps, upgrades and story — with every dev/admin
- * surface (table, tree editing, dashboard, audit, changes, export,
- * import/apply, inspector) hidden. The owner keeps the full tool.
- * Server writes were already owner-only; this hides the UI too. */
-const RECIPIENT_TABS: Tab[] = ["map","concepts","upgrades","story"];
+/* Every page is visible to every viewer (2027-01-01, Dayne:
+ * "Atlas is missing several pages?"). Hiding table/tree/dashboard/
+ * audit/changes/export from non-owners read as missing pages, so
+ * they are back for everyone; only writes stay owner-only —
+ * enforced on the server and by gating the write controls in
+ * those pages (bulk status, tree drag, dedupe, apply/import). */
+const ALL_TABS: Tab[] = ["map","concepts","upgrades","story","table","tree","dashboard","audit","changes","export"];
 const TAB_LABELS: Record<Tab,string> = { map:"Gameplay map", concepts:"Concept map",
   upgrades:"Atlas Upgrades", story:"Story", table:"Table", tree:"Tree",
   dashboard:"Dashboard", audit:"Audit", changes:"Changes", export:"Export" };
@@ -115,9 +116,7 @@ export function App(){
     issues:extrasQ.data?.issues??[]}:undefined,[q.data,extrasQ.data]);
   const records=useMemo(()=>data?.records??[],[data]); const edges=useMemo(()=>data?.edges??[],[data]);
   const isOwner=!!data?.isOwner;
-  const visibleTabs=isOwner
-    ?(["map","concepts","upgrades","story","table","tree","dashboard","audit","changes","export"] as Tab[])
-    :RECIPIENT_TABS;
+  const visibleTabs=ALL_TABS;
   const byId=useMemo(()=>new Map(records.map(r=>[r.id,r])),[records]);
   const [tab,setTab]=useState<Tab>("map");
   const [search,setSearch]=useState(""); const [statusFilter,setStatusFilter]=useState("");
@@ -205,7 +204,7 @@ export function App(){
   /* Choosing a view from the top menu: wide views open in the
    * bottom drawer (map stays visible above), map/concept views
    * take the main view and minimise the bottom drawer. */
-  const chooseTab=(t:Tab)=>{ if(!isOwner&&!RECIPIENT_TABS.includes(t)) t="map";
+  const chooseTab=(t:Tab)=>{
     setTab(t); setTopOpen(false);
     if(BOTTOM_TABS.includes(t)){ setBottomTab(t); setBottomMounted(true);
       setBottomOpen(true); if(narrow) setLeftOpen(false); }
@@ -324,10 +323,8 @@ export function App(){
   const deleteRecord=(r:Rec)=>{ if(stageMode) stageChange(null,r); else del.mutate(r.id); setSelectedId(""); };
 
   useEffect(()=>{ if(data&&!isOwner){
-      if(!RECIPIENT_TABS.includes(tab)) setTab("map");
-      if(!RECIPIENT_TABS.includes(bottomTab)) setBottomTab("story");
       setInspectorOpen(false); setStageMode(false);
-    } },[data,isOwner,tab,bottomTab]);
+    } },[data,isOwner]);
   const detailOpen=!!selected&&(cardOpen||(isOwner&&inspectorOpen));
   const controlsVisible=leftOpen&&!detailOpen;
   const openHowToRead=()=>{ setShowLegend(true); setCardOpen(false);
@@ -352,7 +349,7 @@ export function App(){
       <div className="flex items-center gap-2 px-2 pt-safe" style={{minHeight:48}}>
         <span className="font-atlas whitespace-nowrap text-lg font-bold text-[var(--accent)]">✦ ILY Atlas</span>
         <span className="min-w-0 flex-1 truncate text-xs text-[var(--dim)]">
-          {TAB_LABELS[tab]}{isOwner&&staged.length?` · ${staged.length} staged`:""}{isOwner?` · ${records.length} records`:""}
+          {TAB_LABELS[tab]}{staged.length?` · ${staged.length} staged`:""} · {records.length} records
           <span className="hidden md:inline"> — Worlds, Regions &amp; Journey; tap anything for its card</span></span>
         <button aria-label="How to read the atlas" aria-pressed={showLegend}
           className={`btn px-2.5 text-xs ${showLegend?"btn-on":""}`}
@@ -373,12 +370,12 @@ export function App(){
           <nav aria-label="Atlas views" className="flex flex-wrap gap-1 px-3 pb-2">
             {visibleTabs.map(t=>
               <button key={t} aria-label={`View ${t==="map"?"gameplay map":t==="concepts"?"concept map":t==="upgrades"?"atlas upgrades":t}`} aria-pressed={tab===t} onClick={()=>chooseTab(t)}
-                className={`btn capitalize ${tab===t?"btn-on":""}`}>{TAB_LABELS[t]}{isOwner&&t==="changes"&&staged.length?` (${staged.length})`:""}</button>)}
+                className={`btn capitalize ${tab===t?"btn-on":""}`}>{TAB_LABELS[t]}{t==="changes"&&staged.length?` (${staged.length})`:""}</button>)}
           </nav>
           <div className="flex flex-wrap items-center gap-2 px-3 pb-2">
-            <input aria-label="Search records" placeholder={isOwner?"Search title, id, notes, tags…":"Search places, worlds, story…"} value={search}
+            <input aria-label="Search records" placeholder="Search title, id, notes, tags…" value={search}
               onChange={e=>setSearch(e.target.value)} className="inp min-w-40 flex-1"/>
-            {isOwner&&<span className="text-xs text-[var(--dim)]">{filtered.length} shown</span>}
+            <span className="text-xs text-[var(--dim)]">{filtered.length} shown</span>
             {tab!=="concepts"&&records.length>0&&<span className="text-xs font-bold">Worlds</span>}
             <div ref={(el)=>setTopSlot(el)} className="min-w-0"/>
           </div>
@@ -444,13 +441,7 @@ export function App(){
                       openInspector(r.id);}}>＋ Record</button>
                 </div>
               </div>}
-      {showLegend&&!isOwner&&<div className="px-3 pb-3 text-sm" aria-label="How to read the atlas">
-        <p className="font-atlas font-bold">Two maps, two questions.</p>
-        <p className="text-xs mt-1"><b>Gameplay map:</b> where the Journey goes, in order — Worlds, their Regions, Places ★ and Steps • along one turning line from START to END. Tap anything for its card; use Menu to search or switch Worlds on and off; pinch or double-tap to zoom.</p>
-        <p className="text-xs mt-1"><b>Concept map:</b> how it all works and what unlocks what. <b>Atlas Upgrades</b> is the item chain, place by place. <b>Story</b> holds the narration lines and what each Stage means.</p>
-        <p className="text-xs mt-1">Dashed Worlds are planned, still being dreamed up. The gold ◆ is a fork: two ways onward, no forced merge.</p>
-      </div>}
-      {showLegend&&isOwner&&<div className="px-3 pb-3 text-sm" aria-label="How to read the atlas">
+      {showLegend&&<div className="px-3 pb-3 text-sm" aria-label="How to read the atlas">
         <p className="font-atlas font-bold">Two maps, two questions. <b>Gameplay map:</b> where does she go, in what order? <b>Concept map:</b> how does it work, what unlocks what?
           Tapping anything opens a small inline card first — what it is, where it sits, what is related — and the full editor only if you ask for it.</p>
         <p className="text-xs mt-1"><b>Where</b> — Dimension (all of ILY) › World › Region (sub-place inside one World) › Place ★.
@@ -594,7 +585,7 @@ export function App(){
           {STATUSES.map(s=>{const m=statusMeta(s);return <span key={s}><span style={{color:m.color}}>{m.shape}</span> {s}</span>;})}
         </div>
       </div>}
-              {isOwner&&<details className="px-3 pb-1">
+              <details className="px-3 pb-1">
                 <summary aria-label="Where and Order axes summary"
                   className="cursor-pointer py-1 text-xs font-bold">Where &amp; Order axes</summary>
       <p className="pb-1 pt-1 text-xs text-[var(--dim)]" aria-label="Where: Dimension, World, Region, Place. Order: Place, Step, in Stages along the Journey overlay.">
@@ -604,8 +595,8 @@ export function App(){
         <span aria-hidden> · </span><b>Order:</b> {ORDER_AXIS.map((h,i)=><span key={h}>{i>0&&<span aria-hidden> › </span>}
           <b>{h}</b>{h==="Step"&&<span> ({records.filter(r=>r.type==="Scene").length})</span>}</span>)}
         <span> — a Place is a super-Step she arrives at. The <b>Journey</b> is not a tier: it is the overlay behind its checkbox, in the same line as the Stage codes — 92 Stages in decimal codes (T0.1 → 8.2 playable, then 9.1–13.12, 2B.1–2B.10, RW.1–RW.9 dashed), 2–5 Stages per Region and 2–4 Regions per World, sized so Worlds 1–2 are ~40% each of the average (Stage 2 organised like Stage 1: Astral Plane half + Kafka House half) and the rest 70–130%, in a perfect hexagon tessellation solved for the current selection and screen shape (every Region hexagon sharing exact edges — no gaps, overlaps or holes — so chain Worlds touch at their gates and shortcut Worlds sit in contact where the folding allows), each World's border traced around its Region hexagons — the numbered selector in the top menu is multi-select — each number toggles its World in/out and the tessellation re-solves, All shows every World, and its ‹ › arrows cycle one World full screen.</span></p>
-              </details>}
-              {isOwner&&<div className="flex flex-wrap gap-2 px-3 pb-2 pt-1" aria-label="Record filters">
+              </details>
+              <div className="flex flex-wrap gap-2 px-3 pb-2 pt-1" aria-label="Record filters">
                 <button aria-label="Toggle filters" aria-pressed={showFilters} className={"btn "+(showFilters?"btn-on":"")} onClick={()=>setShowFilters(!showFilters)}>Filters</button>
                 <button aria-label="Filter 0% Planned items" aria-pressed={zeroOnly} className={"btn "+(zeroOnly?"btn-on":"")} onClick={()=>setZeroOnly(!zeroOnly)}>0% Planned</button>
                 <select aria-label="Filter by type" className={"inp "+(showFilters?"":"hidden")} value={typeFilter} onChange={e=>setTypeFilter(e.target.value)}>
@@ -620,7 +611,7 @@ export function App(){
                   <option value="">All roles</option>{ROLES.map(r=><option key={r}>{r}</option>)}</select>
                 <input aria-label="Filter by tag" placeholder="tag" value={tagFilter} onChange={e=>setTagFilter(e.target.value)} className={"inp w-24 "+(showFilters?"":"hidden")}/>
                 <span className="self-center text-xs text-[var(--dim)]">{filtered.length} shown</span>
-              </div>}
+              </div>
               <div ref={(el)=>setMapSlot(el)}/>
               {tab==="concepts"&&<p className="px-3 pb-2 text-xs text-[var(--dim)]">
                 Map layers, nest/hex/shape controls and palettes apply to the Gameplay map;
@@ -695,9 +686,9 @@ export function App(){
     <section aria-label={`Bottom drawer: ${TAB_LABELS[bottomTab]}`}
       className="relative flex-none border-t border-[var(--border)] bg-[var(--bg)] pb-safe">
       <div className="flex h-10 items-center gap-2 px-2">
-        <span className="whitespace-nowrap text-xs font-bold">{isOwner?"Bottom drawer":"Explore"}</span>
+        <span className="whitespace-nowrap text-xs font-bold">Bottom drawer</span>
         <span className="min-w-0 flex-1 truncate text-xs text-[var(--dim)]">
-          {TAB_LABELS[bottomTab]}{isOwner&&<span className="hidden sm:inline"> — wide views: tree, Story, Item Map, table, export</span>}</span>
+          {TAB_LABELS[bottomTab]}<span className="hidden sm:inline"> — wide views: tree, Story, Item Map, table, dashboard, audit, changes, export</span></span>
         <button aria-label={bottomOpen
             ?`Minimise bottom drawer (${TAB_LABELS[bottomTab]})`
             :`Open bottom drawer: ${TAB_LABELS[bottomTab]}`}
@@ -721,21 +712,21 @@ export function App(){
           onPasteSync={(lines,origin)=>syncStoryLines.mutate({lines,origin})}
           onApplyMetaphors={()=>applyMetaphorPlan.mutate(undefined as never)}
           onApplyBundle={()=>applyStoryBundle.mutate(undefined as never)}/>}
-        {isOwner&&bottomTab==="table"&&<TableView records={filtered} byId={byId} selectedId={selectedId} onSelect={select}
+        {bottomTab==="table"&&<TableView records={filtered} byId={byId} selectedId={selectedId} onSelect={select} isOwner={isOwner}
           checked={checked} setChecked={setChecked} onBulk={(status)=>{
             if(stageMode){ checked.forEach(id=>{const r=byId.get(id); if(r) stageChange({...r,status},r);}); }
             else bulk.mutate({ids:[...checked],status}); }} say={say}/>}
-        {isOwner&&bottomTab==="tree"&&<TreeView records={filtered} all={records} selectedId={selectedId} onSelect={select}
+        {bottomTab==="tree"&&<TreeView records={filtered} all={records} selectedId={selectedId} onSelect={select} isOwner={isOwner}
           say={say} onMoveMany={(recs)=>recs.forEach(r=>saveRecord(r))}/>}
-        {isOwner&&bottomTab==="dashboard"&&<Dashboard records={records} edges={edges} changes={data?.changes??[]}
+        {bottomTab==="dashboard"&&<Dashboard records={records} edges={edges} changes={data?.changes??[]} isOwner={isOwner}
           onSelect={select} onDedupe={()=>dedupe.mutate(undefined as never)}/>}
-        {isOwner&&bottomTab==="audit"&&<AuditView records={records} onSelect={select}/>}
-        {isOwner&&bottomTab==="changes"&&<ChangesView staged={staged} setStaged={setStaged} changes={data?.changes??[]}
+        {bottomTab==="audit"&&<AuditView records={records} onSelect={select}/>}
+        {bottomTab==="changes"&&<ChangesView staged={staged} setStaged={setStaged} changes={data?.changes??[]} isOwner={isOwner}
           applyStaged={async()=>{ for(const s of staged){ if(s.after) await api.upsertRecord({record:s.after});
             else if(s.before) await api.deleteRecord({id:s.before.id}); } setStaged([]); invalidate();
             say("Proposed changes applied to Atlas only — ILY itself is unchanged until a builder implements the exported instructions."); }}
           say={say} edges={edges}/>}
-        {isOwner&&bottomTab==="export"&&<ExportView records={records} filtered={filtered} edges={edges} selected={selected}
+        {bottomTab==="export"&&<ExportView records={records} filtered={filtered} edges={edges} selected={selected} isOwner={isOwner}
           checked={checked} staged={staged} issues={[...(data?.issues??[]),...taxIssues]} say={say}
           onImport={(recs,eds,mode)=>importMut.mutate({records:recs,edges:eds,mode})}
           onSeed={(force)=>seed.mutate(force)} onApplySpec={()=>applySpec.mutate(undefined as never)}
@@ -897,8 +888,8 @@ function SelectionCard(p:{record:Rec;records:Rec[];edges:Edge[];byId:Map<string,
         style={{background:stageColor,color:stageTextColor}} title={`Stage ${stageCodeOfName(r.stage)} — ${r.stage}`}>
         Stage {stageCodeOfName(r.stage)}</span>}
       {r.role&&fact("◑","Role",r.role)}
-      {p.isOwner&&<span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs"
-        style={{borderColor:m.color}}><span style={{color:m.color}} aria-hidden>{m.shape}</span>{r.status}</span>}
+      <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs"
+        style={{borderColor:m.color}}><span style={{color:m.color}} aria-hidden>{m.shape}</span>{r.status}</span>
     </div>
     {ti>=0&&<div className="mt-2" aria-label={`Step ${ti+1} of ${trail.length} on the Journey`}>
       <div className="flex items-center gap-2 text-xs text-[var(--dim)]">
@@ -1047,10 +1038,14 @@ function MapView(p:{records:Rec[];all:Rec[];edges:Edge[];layers:Record<string,bo
   /* Hexagon resolution slider (2026-12-30): 1 World · 2 Region ·
    * 3 Place hexagons. Nesting bumps the effective resolution
    * down one (nest 1: 2→1, 3→2; nest 2: 3→2, 4→3), so at nest
-   * tier 2 the slider gains a 4 Step stop. Persisted. */
+   * tier 2 the slider gains a 4 Step stop. Persisted.
+   * Default (2027-01-01, Dayne): 1 — one hexagon per World.
+   * The storage key is versioned so a previously persisted
+   * Region/Place choice does not silently override the new
+   * default; choices made from now on persist under the new key. */
   const [hexResSlider,setHexResSlider]=useState<number>(()=>{ try{
-    const n=Number(localStorage.getItem("atlas-hex-res"));
-    return n>=1&&n<=5?n:2; }catch{ return 2; } });
+    const n=Number(localStorage.getItem("atlas-hex-res-v2"));
+    return n>=1&&n<=5?n:1; }catch{ return 1; } });
   /* Nesting bumps down one per nest tier (2026-12-30 fix), so the
    * slider gains one stop per tier and changing nest tier always
    * redraws the cells at a new effective resolution. */
@@ -1344,7 +1339,7 @@ function MapView(p:{records:Rec[];all:Rec[];edges:Edge[];layers:Record<string,bo
     const clamped=Math.max(1,Math.min(hexSliderMax,n));
     const settled=snap?Math.round(clamped):clamped;
     setHexResSlider(settled);
-    try{ localStorage.setItem("atlas-hex-res",String(settled)); }catch{ /* private mode */ }
+    try{ localStorage.setItem("atlas-hex-res-v2",String(settled)); }catch{ /* private mode */ }
     const effFloat=effectiveHexResFloat(settled,nestTiers);
     hexRef.current=effectiveHexRes(settled,nestTiers);
     if(snap) fitAll(selectedRef.current,true,hexRef.current);
@@ -1357,7 +1352,7 @@ function MapView(p:{records:Rec[];all:Rec[];edges:Edge[];layers:Record<string,bo
     setNest(n);
     const slider=Math.round(Math.min(hexResSlider,3+n));
     if(slider!==hexResSlider){ setHexResSlider(slider);
-      try{ localStorage.setItem("atlas-hex-res",String(slider)); }catch{ /* private mode */ } }
+      try{ localStorage.setItem("atlas-hex-res-v2",String(slider)); }catch{ /* private mode */ } }
     const toEff=effectiveHexResFloat(slider,n);
     hexRef.current=effectiveHexRes(slider,n);
     stopHexAnim();
@@ -1596,7 +1591,7 @@ function MapView(p:{records:Rec[];all:Rec[];edges:Edge[];layers:Record<string,bo
     :!journeyOn?"Journey off — Places and Steps only; tick Journey for the line and Stages"
     :soloSpec?`World ${soloSpec.num} of ${specs.length} full screen — ${soloSpec.name}${soloSpec.planned?" (planned, dashed)":""} · tap numbers in the top menu to toggle Worlds in/out (the tessellation re-solves), or use ‹ › to cycle one World at a time · All shows every World · its Regions tessellate inside its border · connectors to unselected Worlds are hidden · tap anything for its card`
     :selectedWorlds?`Worlds ${selectedWorlds.join(" · ")} selected (${selectedWorlds.length} of ${specs.length}) — tap numbers in the top menu to toggle Worlds in/out and the hexagon grid re-solves into a perfect tessellation for exactly those Worlds · All shows every World · connectors to unselected Worlds are hidden · tap anything for its card`
-    :"fullscreen perfect hexagon tessellation of Worlds — every Region hexagon shares exact edges with its neighbours, no gaps, overlaps or holes, solved for this screen shape; chain Worlds touch at their gates and shortcut pairs (wormhole 2↔7, sealed 8→6, 8→7, 5→4, 10→9, return 9→3) sit in contact where the folding allows (planned Worlds dashed; Worlds 1–5 rainbow darkened, 6–10 brighter in reverse) · each World border is traced around its Region hexagons · World pills show Regions/Stages/% of average size, Region pills their Stage count · at whole-map fit only Region-entry Stage pills show and most Place/Step names stay hidden; zoom in (pinch, double-tap, ＋) for every Stage pill and name, or tap the numbers in the top menu to toggle Worlds in/out — the grid re-solves to fit perfectly every time (‹ › cycle one World full screen) · tap anything for its card · drag to pan · filters, layers and palettes are in the left drawer, wide views in the bottom drawer, and the Journey Stages strip, minimap and legend are the edge tabs on the right of the map";
+    :"fullscreen perfect hexagon tessellation of Worlds — every Region hexagon shares exact edges with its neighbours, no gaps, overlaps or holes, solved for this screen shape; chain Worlds touch at their gates and shortcut pairs (wormhole 2↔7, sealed 8→6, 8→7, 5→4, 10→9, return 9→3) sit in contact where the folding allows (planned Worlds dashed; Worlds 1–5 rainbow darkened, 6–10 brighter in reverse) · each World border is traced around its Region hexagons · World pills show Regions/Stages/% of average size, Region pills their Stage count · at whole-map fit only Region-entry Stage pills show and most Place/Step names stay hidden; zoom in (pinch, double-tap, ＋) for every Stage pill and name, or tap the numbers in the top menu to toggle Worlds in/out — the grid re-solves to fit perfectly every time (‹ › cycle one World full screen) · tap anything for its card · drag to pan · hexagon resolution is the ⬡ control at the map's bottom-left (1 World = one hexagon per World, the default · 2 Region · 3 Place; the slider, nest tiers, tile shape, filters, layers and palettes are in the left Controls drawer), wide views (Table, Tree, Dashboard, Audit, Changes, Export) are in the Menu and bottom drawer, and the Journey Stages strip, minimap and legend are the edge tabs on the right of the map";
   const nodeDown=(r:Rec)=>(e:React.PointerEvent)=>{ e.stopPropagation();
     pointers.current.set(e.pointerId,{x:e.clientX,y:e.clientY});
     gesture.current={mode:"node",id:r.id,sx:e.clientX,sy:e.clientY,
@@ -2171,8 +2166,7 @@ function MapView(p:{records:Rec[];all:Rec[];edges:Edge[];layers:Record<string,bo
    * map must not re-render 92 Stage buttons + the minimap. */
   const controls=useMemo(()=><div aria-label="Map controls" className="border-t border-[var(--border)] pb-1 pt-2">
     <h3 className="font-atlas px-3 font-bold">Map</h3>
-    <p className="px-3 pb-1 text-xs text-[var(--dim)]">{p.isOwner?hint
-      :"Tap anything for its card. Drag to pan, pinch or double-tap to zoom. Use Menu to search or switch Worlds on and off."}</p>
+    <p className="px-3 pb-1 text-xs text-[var(--dim)]">{hint}</p>
     <div className="px-3 py-1 flex flex-wrap gap-1 items-center">
       <button aria-label="Toggle map layers" aria-pressed={showLayers}
         className={"btn "+(showLayers?"btn-on":"")} onClick={()=>setShowLayers(!showLayers)}>Layers</button>
@@ -2194,7 +2188,7 @@ function MapView(p:{records:Rec[];all:Rec[];edges:Edge[];layers:Record<string,bo
       <button aria-label="Zoom in" className="btn" onClick={()=>zoomBy(1.4)}>＋</button>
       <button aria-label="Zoom out" className="btn" onClick={()=>zoomBy(1/1.4)}>－</button>
     </div>
-    {p.isOwner&&<div className="px-3 py-1 flex flex-wrap gap-1 items-center"
+    <div className="px-3 py-1 flex flex-wrap gap-1 items-center"
       aria-label="Nest lowest tiers as segments">
       <span className="text-xs font-bold">Nest tiers</span>
       {([0,1,2] as const).map(n=><button key={n}
@@ -2211,10 +2205,10 @@ function MapView(p:{records:Rec[];all:Rec[];edges:Edge[];layers:Record<string,bo
         {nestTiers===0?"lowest tiers as nodes"
           :nestTiers===1?"Steps are segments on their Place's band — tap a segment"
           :"Places are segments on their Region's band, subdivided into Steps — tap a segment"}</span>
-    </div>}
+    </div>
     {/* Tile shape (2026-12-30): hexagon / square / triangle
         cells, same perfect tessellation, redrawn on change. */}
-    {p.isOwner&&<div className="px-3 py-1 flex flex-wrap gap-1 items-center"
+    <div className="px-3 py-1 flex flex-wrap gap-1 items-center"
       aria-label="Tile shape">
       <span className="text-xs font-bold">Tile shape</span>
       {TILE_SHAPES.map(shape=><button key={shape}
@@ -2226,7 +2220,7 @@ function MapView(p:{records:Rec[];all:Rec[];edges:Edge[];layers:Record<string,bo
         {shape==="hexagon"?"⬡ Hexagons":shape==="square"?"■ Squares":"▲ Triangles"}</button>)}
       <span className="text-[11px] text-[var(--dim)]">
         {shapeNoun} cells, one perfect tessellation</span>
-    </div>}
+    </div>
     {/* Tile resolution slider (2026-12-30): 1 World · 2 Region ·
         3 Place sections; nesting bumps the effective resolution
         down one per nest tier (changing nest tier always redraws
@@ -2234,7 +2228,7 @@ function MapView(p:{records:Rec[];all:Rec[];edges:Edge[];layers:Record<string,bo
         4 Step at nest 1, 5 Sub-step at nest 2 — so Place is
         always reachable. Res 3 groups Places visited in the same
         Stage into one cell: one path section per cell. */}
-    {p.isOwner&&<div className="px-3 py-1 flex flex-wrap gap-2 items-center"
+    <div className="px-3 py-1 flex flex-wrap gap-2 items-center"
       aria-label="Hexagon resolution">
       <label htmlFor="hex-res" className="text-xs font-bold">
         {tileShape==="hexagon"?"Hex":tileShape==="square"?"Square":"Triangle"} resolution</label>
@@ -2258,12 +2252,12 @@ function MapView(p:{records:Rec[];all:Rec[];edges:Edge[];layers:Record<string,bo
           :<> {shapeNoun}s</>}
         {" · "}1 World · 2 Region · 3 Place section
         {nestTiers>=1?" · 4 Step":""}{nestTiers>=2?" · 5 Sub-step":""} · drag to resize smoothly</span>
-    </div>}
+    </div>
     {/* Res-3 grouping, explicit (2026-12-31): Stage-section is
         Dayne's spec (World 1 solo = 3 cells, one path section per
         cell); per-Place is the opt-in alternative (one cell per
         Place). Neither silently overrides the other. */}
-    {p.isOwner&&<div className="px-3 py-1 flex flex-wrap gap-1 items-center"
+    <div className="px-3 py-1 flex flex-wrap gap-1 items-center"
       aria-label="Place cell grouping at resolution 3">
       <span className="text-xs font-bold">Res 3 grouping</span>
       <button aria-label="Group resolution 3 cells by Stage section: Places in the same Stage share a cell, one path section per cell"
@@ -2280,7 +2274,7 @@ function MapView(p:{records:Rec[];all:Rec[];edges:Edge[];layers:Record<string,bo
         {placeGrouping==="stage-section"
           ?"one path section per cell"
           :"one cell per Place, Steps inside it"}</span>
-    </div>}
+    </div>
     {/* World colour palettes, all together (2026-12-30): every
         World's primary border colour + its six internal palette
         colours in one place, in World order — rainbow darkened
@@ -2288,7 +2282,7 @@ function MapView(p:{records:Rec[];all:Rec[];edges:Edge[];layers:Record<string,bo
         spaced from the complement. Tap a row to toggle that World
         in/out of the tessellation, same as its number above the
         map; the map glides to the new configuration. */}
-    {p.isOwner&&<div className="px-3 py-1" aria-label="World colour palettes, all together">
+    <div className="px-3 py-1" aria-label="World colour palettes, all together">
       <div className="flex flex-wrap items-center gap-1" aria-label="Global colour scheme">
         <span className="text-xs font-bold">Colour scheme</span>
         {WORLD_SCHEMES.map(scheme=><button key={scheme.id}
@@ -2334,7 +2328,7 @@ function MapView(p:{records:Rec[];all:Rec[];edges:Edge[];layers:Record<string,bo
               {pal.hue}° {pal.dark?"dark":"bright"} · {pal.internalHues.join(" ")}</span>
           </button>; })}
       </div>
-    </div>}
+    </div>
     {showLayers&&<div className="px-3 pb-2 space-y-1">
       {LAYER_GROUPS.map(([group,ls])=><div key={group} className="flex flex-wrap gap-1 items-center">
         <span className="text-xs font-bold w-16">{group}</span>
@@ -2342,13 +2336,13 @@ function MapView(p:{records:Rec[];all:Rec[];edges:Edge[];layers:Record<string,bo
           title={types.map(t=>TYPE_DEFS[t]).join(" ")}
           className={`btn ${p.layers[n]?"btn-on":""}`} onClick={()=>p.setLayers({...p.layers,[n]:!p.layers[n]})}>{n}</button>)}
       </div>)}
-      {p.isOwner&&<div className="flex flex-wrap gap-1 items-center"><span className="text-xs font-bold w-16">Status</span>
+      <div className="flex flex-wrap gap-1 items-center"><span className="text-xs font-bold w-16">Status</span>
         {STATUS_GROUPS.map(([n])=>{ const m=STATUS_FILTER_META[n]!;
           return <button key={n} aria-label={m.aria} title={m.aria} aria-pressed={!!p.statusGroups[n]}
           className={`btn inline-flex items-center gap-1 ${p.statusGroups[n]?"btn-on":"opacity-50"}`}
           onClick={()=>p.setStatusGroups({...p.statusGroups,[n]:!p.statusGroups[n]})}>
           <StatusFilterGlyph k={n}/>{m.label}</button>; })}
-      </div>}
+      </div>
     </div>}
   </div>,
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2452,17 +2446,17 @@ function MapView(p:{records:Rec[];all:Rec[];edges:Edge[];layers:Record<string,bo
       <p>Only World <b>borders</b> carry the colour scheme's hue sequence;
         each World's contents keep the same complementary relation to its
         base colour. Schemes and palettes are in the left drawer.</p>
-      {p.isOwner&&<div aria-label="Status legend">
+      <div aria-label="Status legend">
         <p className="font-bold">Status squares</p>
         <ul className="mt-1 space-y-0.5">
           {STATUS_GROUPS.map(([n])=>{ const m=STATUS_FILTER_META[n]!;
             return <li key={n} className="flex items-center gap-1.5">
               <StatusFilterGlyph k={n}/><span>{m.aria.replace(/^Show /,"")}</span></li>; })}
         </ul>
-      </div>}
-      {p.isOwner&&<p>Layout checks {checks.length
+      </div>
+      <p>Layout checks {checks.length
         ?`${checks.filter(c=>c.ok).length}/${checks.length} pass`
-        :"are listed in How to read"} · {nodeRecords.length} map nodes drawn.</p>}
+        :"are listed in How to read"} · {nodeRecords.length} map nodes drawn.</p>
       <button aria-label="Open full How to read in left drawer" className="btn"
         onClick={p.onHowToRead}>Full How to read</button>
     <p className="px-3 pb-3 text-xs text-[var(--dim)]">
@@ -3011,6 +3005,23 @@ function MapView(p:{records:Rec[];all:Rec[];edges:Edge[];layers:Record<string,bo
             onClick={()=>setEdgePanel(edgePanel===key?null:key)}>
             <span aria-hidden>{edgePanel===key?"›":"‹"}</span> {label}</button>)}
       </div>
+      {/* Hexagon resolution, always on the map (2027-01-01): the
+          slider also lives in the left Controls drawer, but a
+          control nobody can find might as well not exist.
+          1 = one hexagon per World (the default), 2 = per Region,
+          3 = per Place section. Nesting bumps the effective
+          resolution down, so the buttons set the effective stop. */}
+      <div aria-label="Hexagon resolution"
+        className="absolute bottom-2 left-2 z-30 flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)]/95 px-1.5 py-1 shadow-lg">
+        <span aria-hidden className="pl-1 text-xs font-bold">⬡</span>
+        <span className="hidden text-[11px] font-bold sm:inline">Hexagons per</span>
+        {([1,2,3] as const).map(n=><button key={n}
+          aria-label={`Hexagon resolution ${n}: one hexagon per ${HEX_RES_LABELS[n]}${n===1?", the default":""}`}
+          aria-pressed={effectiveHex===n}
+          title={`One hexagon per ${HEX_RES_LABELS[n]}`}
+          className={`btn !min-h-9 px-2.5 text-xs ${effectiveHex===n?"btn-on":""}`}
+          onClick={()=>applyHexRes(n+nestTiers,true)}>{n} {HEX_RES_LABELS[n]}</button>)}
+      </div>
       {edgePanel&&<div role="region"
         aria-label={edgePanel==="stages"?"Journey Stages strip":edgePanel==="minimap"?"Minimap":"Map legend"}
         className="absolute right-11 top-2 z-30 overflow-y-auto overscroll-contain rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl"
@@ -3344,7 +3355,7 @@ function UpgradesView(p:{records:Rec[];edges:Edge[];selectedId:string;onSelect:(
 
 /* ---------------- Table ---------------- */
 function TableView(p:{records:Rec[];byId:Map<string,Rec>;selectedId:string;onSelect:(id:string)=>void;
-  checked:Set<string>;setChecked:any;onBulk:(s:string)=>void;say:(m:string)=>void}){
+  checked:Set<string>;setChecked:any;onBulk:(s:string)=>void;say:(m:string)=>void;isOwner?:boolean}){
   const [sort,setSort]=useState<{k:string;dir:1|-1}>({k:"order",dir:1});
   const [bulkStatus,setBulkStatus]=useState("planned-approved");
   const rows=[...p.records].sort((a,b)=>{ const av=(a as any)[sort.k],bv=(b as any)[sort.k];
@@ -3355,10 +3366,10 @@ function TableView(p:{records:Rec[];byId:Map<string,Rec>;selectedId:string;onSel
   return <section aria-label="Database table" className="px-3 pb-6">
     <div className="flex flex-wrap gap-2 items-center py-2">
       <span className="text-sm">{p.checked.size} selected</span>
-      <select aria-label="Bulk status" className="inp" value={bulkStatus} onChange={e=>setBulkStatus(e.target.value)}>
+      {p.isOwner&&<><select aria-label="Bulk status" className="inp" value={bulkStatus} onChange={e=>setBulkStatus(e.target.value)}>
         {STATUSES.map(s=><option key={s}>{s}</option>)}</select>
       <button aria-label="Apply bulk status" className="btn btn-on" disabled={!p.checked.size}
-        onClick={()=>p.onBulk(bulkStatus)}>Set status</button>
+        onClick={()=>p.onBulk(bulkStatus)}>Set status</button></>}
       <button aria-label="Select all shown" className="btn" onClick={()=>p.setChecked(new Set(p.records.map(r=>r.id)))}>Select shown</button>
       <button aria-label="Clear selection" className="btn" onClick={()=>p.setChecked(new Set())}>Clear</button>
       <button aria-label="Copy selected as instructions" className="btn" disabled={!p.checked.size}
@@ -3401,7 +3412,7 @@ const ALLOWED_PARENTS: Record<string,string[]> = {
   "System":[""], "Question":["System"], "Coupon":["System"],
 };
 function TreeView(p:{records:Rec[];all:Rec[];selectedId:string;onSelect:(id:string)=>void;
-  say:(m:string)=>void;onMoveMany:(recs:Rec[])=>void}){
+  say:(m:string)=>void;onMoveMany:(recs:Rec[])=>void;isOwner?:boolean}){
   const [open,setOpen]=useState<Set<string>>(new Set(p.all.filter(r=>["Area","Zone","Stage"].includes(r.type)).map(r=>r.id)));
   const [drag,setDrag]=useState<{id:string;x:number;y:number;
     targetId:string;zone:"before"|"inside"|"after"|"";valid:boolean}|null>(null);
@@ -3492,6 +3503,7 @@ function TreeView(p:{records:Rec[];all:Rec[];selectedId:string;onSelect:(id:stri
       :targetId==="__root__"?"to the root":`${zone} ${byId.get(targetId)?.title??""}`} — Order ${moved.order}.`);
   };
   const startDrag=(r:Rec,x:number,y:number)=>{
+    if(!p.isOwner) return;
     suppressClick.current=true;
     try{ navigator.vibrate?.(15); }catch{ /* no haptics */ }
     setDrag({id:r.id,x,y,targetId:"",zone:"",valid:false}); };
@@ -3533,9 +3545,10 @@ function TreeView(p:{records:Rec[];all:Rec[];selectedId:string;onSelect:(id:stri
         {kids.length?<button aria-label={`${isOpen?"Collapse":"Expand"} ${r.title}`} className="w-8 flex-none"
           onClick={()=>{const n=new Set(open); isOpen?n.delete(r.id):n.add(r.id); setOpen(n);}}>{isOpen?"▾":"▸"}</button>
           :<span className="w-8 flex-none text-center text-[var(--dim)]">·</span>}
-        <button aria-label={`Drag ${r.title} to move it`} title="Drag to move / reparent / reorder"
+        {p.isOwner?<button aria-label={`Drag ${r.title} to move it`} title="Drag to move / reparent / reorder"
           className="flex-none w-8 text-[var(--dim)] cursor-grab touch-none select-none"
           onPointerDown={e=>{ e.preventDefault(); startDrag(r,e.clientX,e.clientY); }}>⠿</button>
+          :<span aria-hidden className="flex-none w-8 text-center text-[var(--dim)]">·</span>}
         <button aria-label={`Open ${r.title}`} className="text-left flex-1 min-w-0 select-none"
           onPointerDown={e=>{ const x=e.clientX,y=e.clientY;
             pressTimer.current=setTimeout(()=>startDrag(r,x,y),450); }}
@@ -3556,10 +3569,11 @@ function TreeView(p:{records:Rec[];all:Rec[];selectedId:string;onSelect:(id:stri
     <p className="text-xs text-[var(--dim)] pt-2"><b>Where:</b> Dimension (all of ILY) › World (border drawn around its Region hexagon grid, e.g. Dark World) › Region (one hexagon cell in that grid, e.g. The Dark Room) ›
       Place ★ (super-Step) › Step (one playable screen) › tap detail. <b>Order:</b> Stage records root separately — a Stage is a section of the Journey she walks, not a container;
       calm Transits (T0, T1) alternate with active Stages (1, 2A, 3A). Systems (diegetic menu, retention loop) root separately with quiz/coupons and optional stages nested under them.</p>
-    <p className="text-sm mt-1"><b>Move anything by dragging it:</b> long-press a row (or grab ⠿), drag, and drop
+    {p.isOwner?<p className="text-sm mt-1"><b>Move anything by dragging it:</b> long-press a row (or grab ⠿), drag, and drop
       <b> before</b> (top edge), <b>inside</b> (middle), or <b>after</b> (bottom edge) another record.
       That reparents and reorders in one gesture — the turning Journey line follows Order.
       Drops that break the hierarchy (Step inside tap detail, World inside a Step, anything inside itself) are refused.</p>
+    :<p className="text-sm mt-1">Tap a row for its card; ▸ expands a branch.</p>}
     <div className="flex gap-2 py-2">
       <button aria-label="Expand all" className="btn" onClick={()=>setOpen(new Set(p.all.map(r=>r.id)))}>Expand all</button>
       <button aria-label="Collapse to worlds" className="btn"
@@ -3568,7 +3582,7 @@ function TreeView(p:{records:Rec[];all:Rec[];selectedId:string;onSelect:(id:stri
     <div data-tree-row="__root__" className="py-1 rounded"
       style={drag?.targetId==="__root__"?{boxShadow:`inset 0 0 0 2px ${drag.valid?"var(--accent)":"var(--red)"}`}:undefined}>
       <b className="font-atlas text-[var(--accent)]">✦ Dimension — ILY</b>
-      <span className="text-xs text-[var(--dim)]"> everything below lives inside it · drop here for root</span></div>
+      <span className="text-xs text-[var(--dim)]"> everything below lives inside it{p.isOwner?" · drop here for root":""}</span></div>
     {roots.map(r=>render(r,1))}
     {!roots.length&&<p className="text-sm text-[var(--dim)]">No root records match the filters.</p>}
     {drag&&dragRec&&<div aria-hidden className="fixed z-50 card shadow-2xl pointer-events-none"
@@ -3583,7 +3597,7 @@ function TreeView(p:{records:Rec[];all:Rec[];selectedId:string;onSelect:(id:stri
 }
 
 /* ---------------- Dashboard / Audit ---------------- */
-function Dashboard(p:{records:Rec[];edges:Edge[];changes:any[];onSelect:(id:string)=>void;onDedupe:()=>void}){
+function Dashboard(p:{records:Rec[];edges:Edge[];changes:any[];onSelect:(id:string)=>void;onDedupe:()=>void;isOwner?:boolean}){
   const [confirmDedupe,setConfirmDedupe]=useState(false);
   const dupGroups=useMemo(()=>duplicateReport(p.records,p.edges),[p.records,p.edges]);
   const byId=useMemo(()=>new Map(p.records.map(r=>[r.id,r])),[p.records]);
@@ -3658,7 +3672,7 @@ function Dashboard(p:{records:Rec[];edges:Edge[];changes:any[];onSelect:(id:stri
               return <button key={id} aria-label={`Open ${r.title}`} className="btn !text-xs"
                 onClick={()=>p.onSelect(id)}>{displayType(r.type)}: {r.title}</button>;})}</div>}</li>)}</ul>
         :<p className="text-sm">No duplicate ids, no shadow Route/Puzzle/Message records, no stacked map nodes.</p>;})()}
-      {p.records.some(r=>["Puzzle","Message","Route"].includes(r.type))&&<div className="mt-3 border-t border-[var(--border)] pt-3">
+      {p.isOwner&&p.records.some(r=>["Puzzle","Message","Route"].includes(r.type))&&<div className="mt-3 border-t border-[var(--border)] pt-3">
         {!confirmDedupe?<button aria-label="Remove shadow duplicates" className="btn" onClick={()=>setConfirmDedupe(true)}>
           Remove shadow duplicates…</button>
         :<span className="text-sm">Delete Puzzle/Message records that restate their Step, legacy Route records that restate
@@ -4102,7 +4116,7 @@ function MetaphorView(p:{records:Rec[];isOwner:boolean;say:(m:string)=>void;
 }
 
 /* ---------------- Changes / Export ---------------- */
-function ChangesView(p:{staged:Staged[];setStaged:any;changes:any[];applyStaged:()=>Promise<void>;say:(m:string)=>void;edges:Edge[]}){
+function ChangesView(p:{staged:Staged[];setStaged:any;changes:any[];applyStaged:()=>Promise<void>;say:(m:string)=>void;edges:Edge[];isOwner?:boolean}){
   const md=diffMarkdown(p.staged);
   return <section aria-label="Changes" className="px-3 pb-6 space-y-3">
     <div className="card"><h3 className="font-atlas text-lg font-bold">Proposed change-set ({p.staged.length})</h3>
@@ -4122,17 +4136,17 @@ function ChangesView(p:{staged:Staged[];setStaged:any;changes:any[];applyStaged:
         <button aria-label="Download staged Markdown" className="btn" onClick={()=>download("ily-staged-changes.md",md,"text/markdown")}>Download MD</button>
         <button aria-label="Download staged JSON" className="btn"
           onClick={()=>download("ily-staged-changes.json",JSON.stringify({changes:p.staged},null,2),"application/json")}>Download JSON</button>
-        <button aria-label="Apply staged to Atlas" className="btn" onClick={()=>void p.applyStaged()}>Apply to Atlas only</button>
+        {p.isOwner&&<button aria-label="Apply staged to Atlas" className="btn" onClick={()=>void p.applyStaged()}>Apply to Atlas only</button>}
         <button aria-label="Discard staged changes" className="btn" onClick={()=>p.setStaged([])}>Discard all</button>
       </div>}
     </div>
-    <div className="card"><h3 className="font-atlas font-bold">Change history (undo/redo in header)</h3>
+    <div className="card"><h3 className="font-atlas font-bold">Change history{p.isOwner?" (undo/redo in header)":""}</h3>
       <ul className="text-sm space-y-1 mt-2">{p.changes.map(c=><li key={c.id}>{c.undone?"↩ undone · ":""}{c.summary}
         <span className="text-xs text-[var(--dim)]"> {new Date(c.createdAt).toLocaleString()}</span></li>)}</ul></div>
   </section>;
 }
 function ExportView(p:{records:Rec[];filtered:Rec[];edges:Edge[];selected?:Rec;checked:Set<string>;staged:Staged[];
-  issues:string[];say:(m:string)=>void;onImport:(r:Rec[],e:Edge[],m:"merge"|"replace")=>void;onSeed:(f:boolean)=>void;
+  issues:string[];say:(m:string)=>void;isOwner?:boolean;onImport:(r:Rec[],e:Edge[],m:"merge"|"replace")=>void;onSeed:(f:boolean)=>void;
   onApplySpec:()=>void;onApplySemantic:()=>void;onApplyDarkRoom:()=>void;onApply0193:()=>void;onApply0194:()=>void;onApply0195:()=>void;onApply0196:()=>void;onApplyPlanned:()=>void;onApplyTinyPlanet:()=>void;onApplyTerrarium0197:()=>void;onApply0198:()=>void;onApplyPlannedWorlds:()=>void;onApply01910:()=>void;onApply01911:()=>void;onApply01912:()=>void;onApply01913:()=>void;onApply01914:()=>void;onApply01915:()=>void;onApply01916:()=>void;onApply01917:()=>void;onApplyWorldBalance:()=>void;onApplyStorySync:()=>void;onApplyKafkaPlan:()=>void;onApplyMetaphorPlan:()=>void;onApplyChainCorrection:()=>void;onApplyAliceWorld:()=>void;onApply01918:()=>void;onApply01920:()=>void;onApply01921:()=>void;onApply01922:()=>void;onApply01923:()=>void;onApply01924:()=>void;onApplyStageTwo:()=>void;views:any[];saveView:(n:string)=>void;loadView:(c:string)=>void;deleteView:(id:string)=>void}){
   const [scope,setScope]=useState("filtered"); const [importText,setImportText]=useState("");
   const [mode,setMode]=useState<"merge"|"replace">("merge"); const [viewName,setViewName]=useState("");
@@ -4169,7 +4183,7 @@ function ExportView(p:{records:Rec[];filtered:Rec[];edges:Edge[];selected?:Rec;c
       <textarea id="preview" aria-label="Export preview" readOnly value={md.slice(0,20000)} rows={14} className="inp w-full mono text-xs"/>
     </div>
     <div className="space-y-3">
-      <div className="card"><h3 className="font-atlas font-bold">Import JSON / Markdown</h3>
+      {p.isOwner&&<div className="card"><h3 className="font-atlas font-bold">Import JSON / Markdown</h3>
         <div className="flex gap-2 flex-wrap items-center">
           <select aria-label="Import mode" className="inp" value={mode} onChange={e=>setMode(e.target.value as "merge"|"replace")}>
             <option value="merge">Merge by id</option><option value="replace">Replace everything</option></select>
@@ -4221,15 +4235,15 @@ function ExportView(p:{records:Rec[];filtered:Rec[];edges:Edge[];selected?:Rec;c
             <button aria-label="Confirm re-seed" className="btn btn-on" onClick={()=>{p.onSeed(true);setConfirmReseed(false);}}>Yes, replace</button>{" "}
             <button aria-label="Cancel re-seed" className="btn" onClick={()=>setConfirmReseed(false)}>Cancel</button></span>}
         </div>
-      </div>
+      </div>}
       <div className="card"><h3 className="font-atlas font-bold">Saved views</h3>
-        <div className="flex gap-2"><input aria-label="Saved view name" className="inp flex-1" value={viewName}
+        {p.isOwner&&<div className="flex gap-2"><input aria-label="Saved view name" className="inp flex-1" value={viewName}
           onChange={e=>setViewName(e.target.value)} placeholder="View name (current filters/layers)"/>
           <button aria-label="Save current view" className="btn btn-on" disabled={!viewName.trim()}
-            onClick={()=>{p.saveView(viewName.trim());setViewName("");}}>Save</button></div>
+            onClick={()=>{p.saveView(viewName.trim());setViewName("");}}>Save</button></div>}
         <ul className="mt-2 space-y-1 text-sm">{p.views.map(v=><li key={v.id} className="flex gap-2 items-center">
           <button aria-label={`Load view ${v.name}`} className="underline decoration-dotted" onClick={()=>p.loadView(v.config)}>{v.name}</button>
-          <button aria-label={`Delete view ${v.name}`} className="btn" onClick={()=>p.deleteView(v.id)}>Delete</button></li>)}</ul>
+          {p.isOwner&&<button aria-label={`Delete view ${v.name}`} className="btn" onClick={()=>p.deleteView(v.id)}>Delete</button>}</li>)}</ul>
       </div>
       <div className="card"><h3 className="font-atlas font-bold">Validation ({p.issues.length})</h3>
         {p.issues.length?<ul className="text-sm space-y-1 max-h-56 overflow-auto">{p.issues.map((i,n)=><li key={n}>⚠ {i}</li>)}</ul>

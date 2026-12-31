@@ -233,10 +233,9 @@ export const Actions = {
     response: z.object({ views: z.array(viewSchema), changes: z.array(changeSchema),
       issues: z.array(z.string()) }),
     async handler(ctx) {
-      // Saved views, change history and validation issues are dev
-      // surfaces: recipients get the Atlas, not the workshop.
-      if (!ctx.viewer || !ctx.viewer.isOwner)
-        return { views: [], changes: [], issues: [] };
+      // Saved views, change history and validation issues are
+      // readable by every viewer (2027-01-01: all Atlas pages
+      // restored for everyone); writes stay owner-only.
       return atlasExtras(ctx); },
   }),
   getAll: defineAction({
@@ -248,8 +247,7 @@ export const Actions = {
     async handler(ctx) {
       const [records, edges] = await Promise.all([allRecords(ctx), allEdges(ctx)]);
       const isOwner = !!ctx.viewer && ctx.viewer.isOwner;
-      const extras = isOwner ? await atlasExtras(ctx, records, edges)
-        : { views: [], changes: [], issues: [] };
+      const extras = await atlasExtras(ctx, records, edges);
       return { records, edges, ...extras, isOwner };
     },
   }),

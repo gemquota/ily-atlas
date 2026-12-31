@@ -19,7 +19,8 @@ JSON).
 ## Source-only snapshot
 
 This repository is a source-only snapshot of the latest live ILY Atlas
-build (2027-01-01). `docs/` holds the built GitHub Pages package
+build (v61, 2027-01-01: all pages for every viewer, hexagon
+resolution defaulting to 1 — one hexagon per World). `docs/` holds the built GitHub Pages package
 (latest client bundle plus a read-only, recipient-clean data shim:
 no saved views, change history or validation issues) served at
 https://gemquota.github.io/ily-atlas/ . It deliberately
