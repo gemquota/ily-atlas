@@ -11,8 +11,9 @@
   override the new default).
 - `docs/` GitHub Pages package rebuilt from the latest client bundle
   with the read-only recipient-clean shim (records/edges snapshot
-  only; no saved views, change history, validation issues, database
-  or history), so https://gemquota.github.io/ily-atlas/ serves this
+  only — 2,085 records / 551 edges at export, recipient name
+  redacted, timestamps blanked; no saved views, change history,
+  validation issues, database or history), so https://gemquota.github.io/ily-atlas/ serves this
   exact build with the same all-pages navigation and hex default 1.
 - Excluded by design: live database (`app.db`), data rows in source
   (empty `seed.json` / `storySnapshot.json` stubs), photos/media,
