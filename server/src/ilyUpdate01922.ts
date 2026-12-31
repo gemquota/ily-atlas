@@ -92,7 +92,7 @@ const PRISM =
   "30/58/84%), alternate outer nodes joined into two " +
   "triangles, icons only, tap a node for detail. Buys " +
   "blocked while hidden; owner dev reset re-hides it.";
-const BLOCKERS =
+export const BLOCKERS =
   "Status unchanged, NOT implemented-live: no moto pass " +
   "reported with vD:0.19.22, moto checks still owed.";
 const SHORT_NOTE =

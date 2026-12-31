@@ -18,9 +18,13 @@ JSON).
 
 ## Source-only snapshot
 
-This repository is a source-only snapshot (2026-12-31). It deliberately
+This repository is a source-only snapshot of the latest live ILY Atlas
+build (2027-01-01). `docs/` holds the built GitHub Pages package
+(latest client bundle plus a read-only, recipient-clean data shim:
+no saved views, change history or validation issues) served at
+https://gemquota.github.io/ily-atlas/ . It deliberately
 excludes the live database (`app.db`), all data rows, photos/media,
-secrets, `node_modules`, build output and audit captures.
+secrets, `node_modules`, build output outside `docs/` and audit captures.
 `server/src/seed.json` is therefore an empty stub
 (`{"records":[],"edges":[]}`) and `server/src/storySnapshot.json` an
 empty-lines stub, so their imports resolve; the real seed/narration

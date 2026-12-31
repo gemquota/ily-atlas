@@ -1,5 +1,21 @@
 # Changelog
 
+## 2027-01-01 — Latest live build export (v58)
+
+- Exact latest live ILY Atlas source: tessellation map refinements
+  (world colour schemes, hexagon resolution/grouping, smooth
+  configuration glide), drawer reorganisation, Item Map chain, and
+  recipient-clean owner gating (saved views / change history /
+  validation issues are owner-only; recipients get the Atlas, not
+  the workshop). ILY updates through vD:0.19.24.
+- `docs/` GitHub Pages package rebuilt from the latest client bundle
+  with a read-only recipient-clean shim (records/edges snapshot only;
+  no views, changes, issues, database or history).
+- Excluded by design: live database (`app.db`), data rows in source
+  (empty `seed.json` / `storySnapshot.json` stubs), photos/media,
+  secrets, personal recipient data, `node_modules`, audits,
+  `.github/workflows`.
+
 ## 2026-12-31 — Source-only snapshot refresh
 
 - Latest ILY Atlas source: hexagon/square/triangle tessellation map with

@@ -232,7 +232,12 @@ export const Actions = {
     request: z.object({}),
     response: z.object({ views: z.array(viewSchema), changes: z.array(changeSchema),
       issues: z.array(z.string()) }),
-    async handler(ctx) { return atlasExtras(ctx); },
+    async handler(ctx) {
+      // Saved views, change history and validation issues are dev
+      // surfaces: recipients get the Atlas, not the workshop.
+      if (!ctx.viewer || !ctx.viewer.isOwner)
+        return { views: [], changes: [], issues: [] };
+      return atlasExtras(ctx); },
   }),
   getAll: defineAction({
     description: "Loads every Atlas record, edge, saved view and recent change, plus validation issues.",
@@ -242,9 +247,10 @@ export const Actions = {
       issues: z.array(z.string()), isOwner: z.boolean() }),
     async handler(ctx) {
       const [records, edges] = await Promise.all([allRecords(ctx), allEdges(ctx)]);
-      const extras = await atlasExtras(ctx, records, edges);
-      return { records, edges, ...extras,
-        isOwner: !!ctx.viewer && ctx.viewer.isOwner };
+      const isOwner = !!ctx.viewer && ctx.viewer.isOwner;
+      const extras = isOwner ? await atlasExtras(ctx, records, edges)
+        : { views: [], changes: [], issues: [] };
+      return { records, edges, ...extras, isOwner };
     },
   }),
   seedAtlas: defineAction({

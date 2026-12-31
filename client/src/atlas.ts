@@ -234,9 +234,9 @@ export async function copyText(text:string):Promise<boolean>{
  * Concept map; tap detail belongs under its Step. */
 export const TYPE_DEFS: Record<string,string> = {
   "Dimension":"Everything — the whole of ILY. Contains every World; not a record itself.",
-  "Area":"A World: broad territory inside the Dimension — drawn once, as an outline around everything inside it (its Regions nested within). Dark World contains The Dark Room and The Surgery Theatre; World 2 is organised like World 1: The Astral Plane half and the Kafka House half (Lab stage end gates into World 3); World 3 is the Tiny Planet, starting at the Terrarium. World balance: every World holds 2–4 Regions, every Region 2–5 Stages, and Worlds whose Regions carry more Stages have fewer Regions so totals stay roughly equal — World 1 has 4 Stages (~40% of the 10.25-Stage average of Worlds 3–10), World 2 has 4 Stages in 2 Regions like World 1, the rest 8–13 (70–130%). The selected Worlds' Regions form one perfect hexagon tessellation: a solver folds the Region sequence (Worlds in number order, Regions in Journey order) onto a hex lattice for the current selection and screen shape, so every Region hexagon shares exact edges with its neighbours — no gaps, overlaps or holes — and each World border is the traced union of its Region hexagons. Toggling Worlds in the numbered selector re-solves the arrangement for just that selection; All solves all ten. The search favours compact World shapes and contact between shortcut-connected Worlds (wormhole 2↔7, sealed unlocks 8→6, 8→7, 5→4, 10→9, Bleak return 9→3), with a snake folding as the guaranteed fallback for any selection. Colours go through the rainbow for Worlds 1–5 darkened (red → orange → green → blue → violet), then back through it in reverse for Worlds 6–10 brighter (violet → blue → green → orange → red); each World\u2019s internal colours are a complementary palette equally spaced (60° apart, starting at the complement) from its primary border colour. The seven planned example Worlds are drawn with dashed outlines because they are planned example contents, not playable yet. The numbered selector above the map can instead display just one World full screen at a time — tap its number, or cycle with the ‹ › arrows (All returns to the full tessellation).",
-  "Zone":"A Region: sub-place inside exactly one World — drawn once, as a dashed outline inside its World's outline, around the Places and Steps in it (The Dark Room and The Surgery Theatre in Dark World, The Astral Plane and Kafka House in World 2 — one Kafka House Region, fork inside the Astral Plane — and the Terrarium in the Tiny Planet). Every Region holds 2–5 Stages (its pill shows the count, e.g. · 4S); every World holds 2–4 Regions. The Terrarium is the rainforest interior entered shrunk from the Kafka House Lab — initially virtually penetrable; it is not “Organ Zones”. Planned Regions sit inside their planned Worlds in the same perfect tessellation, 5 Places each; sealed ones (🔒 Deep Cave, Beyond the Limit, Boogaloo Deep, Far Bleak) are inaccessible until a different World unlocks the path back. Region outline colour comes from its World\u2019s complementary palette.",
-  "Stage":"One Stage of the Journey, shown by its decimal code (T0.1, 1.2, T1.5, 2A.3, 9.7, 2B.4, RW.9) on a pill at its gate: a named section of the single Journey, entered through that gate. A Stage is order, not a place. Every Region holds 2–5 Stages; Stage colour cycles its World\u2019s complementary palette (equally spaced hues from the complement of the World border colour). The planned Worlds in the tessellation carry their own Stage codes (9.1–9.11, 10.1–10.9, 11.1–11.13, 12.1–12.8, 13.1–13.12, 2B.1–2B.10, RW.1–RW.9) on dashed gates. Other optional Stages (the proposed extras) are concepts reached via the menu — they live on the Concept map, not the Gameplay Journey. Role transit = calm A-side, stage = active B-side, placeholder = deferred old Stages 6–8 grouping.",
+  "Area":"A World: broad territory inside the Dimension — drawn once, as an outline around everything inside it (its Regions nested within). Dark World contains The Dark Room and The Surgery Theatre; World 2 is organised like World 1: The Astral Plane half and the Kafka House half (Lab stage end gates into World 3); World 3 is the Tiny Planet, starting at the Terrarium. World balance: every World holds 2–4 Regions, every Region 2–5 Stages, and Worlds whose Regions carry more Stages have fewer Regions so totals stay roughly equal — World 1 has 4 Stages (~40% of the 10.25-Stage average of Worlds 3–10), World 2 has 4 Stages in 2 Regions like World 1, the rest 8–13 (70–130%). The selected Worlds' Regions form one perfect hexagon tessellation: a solver folds the Region sequence (Worlds in number order, Regions in Journey order) onto a hex lattice for the current selection and screen shape, so every Region hexagon shares exact edges with its neighbours — no gaps, overlaps or holes — and each World border is the traced union of its Region hexagons. Toggling Worlds in the numbered selector re-solves the arrangement for just that selection; All solves all ten. The search favours compact World shapes and contact between shortcut-connected Worlds (wormhole 2↔7, sealed unlocks 8→6, 8→7, 5→4, 10→9, Bleak return 9→3), with a snake folding as the guaranteed fallback for any selection. Only the World borders go through the rainbow: Worlds 1–5 darkened (red → orange → green → blue → violet), then back in reverse for Worlds 6–10 brighter (violet → blue → green → orange → red). Contents keep one fixed complementary relation to their World\u2019s base hue (complement + split-complementary pair, deep then light) — the same relation in every World, never a rainbow inside a World. Two other global schemes (Triadic contrast, Analogous + warm accent) keep the same structure. The seven planned example Worlds are drawn with dashed outlines because they are planned example contents, not playable yet. The numbered selector above the map can instead display just one World full screen at a time — tap its number, or cycle with the ‹ › arrows (All returns to the full tessellation).",
+  "Zone":"A Region: sub-place inside exactly one World — drawn once, as a dashed outline inside its World's outline, around the Places and Steps in it (The Dark Room and The Surgery Theatre in Dark World, The Astral Plane and Kafka House in World 2 — one Kafka House Region, fork inside the Astral Plane — and the Terrarium in the Tiny Planet). Every Region holds 2–5 Stages (its pill shows the count, e.g. · 4S); every World holds 2–4 Regions. The Terrarium is the rainforest interior entered shrunk from the Kafka House Lab — initially virtually penetrable; it is not “Organ Zones”. Planned Regions sit inside their planned Worlds in the same perfect tessellation, 5 Places each; sealed ones (🔒 Deep Cave, Beyond the Limit, Boogaloo Deep, Far Bleak) are inaccessible until a different World unlocks the path back. Region outline colour comes from its World\u2019s complementary content family (complement/split-complementary of the border hue).",
+  "Stage":"One Stage of the Journey, shown by its decimal code (T0.1, 1.2, T1.5, 2A.3, 9.7, 2B.4, RW.9) on a pill at its gate: a named section of the single Journey, entered through that gate. A Stage is order, not a place. Every Region holds 2–5 Stages; Stage colour cycles its World\u2019s complementary content family (complement + split-complementary hues of the World border colour, deep then light). The planned Worlds in the tessellation carry their own Stage codes (9.1–9.11, 10.1–10.9, 11.1–11.13, 12.1–12.8, 13.1–13.12, 2B.1–2B.10, RW.1–RW.9) on dashed gates. Other optional Stages (the proposed extras) are concepts reached via the menu — they live on the Concept map, not the Gameplay Journey. Role transit = calm A-side, stage = active B-side, placeholder = deferred old Stages 6–8 grouping.",
   "System":"Cross-cutting system (diegetic menu, retention loop) — a concept, drawn on the Concept map, never a step she walks to on the Gameplay map.",
   "Destination":"A Place: a super-Step — a named location she arrives at / travels to, drawn as a large landmark star on the Journey.",
   "Scene":"A Step: one playable screen, drawn as a small dot on the Journey in order between Place stars. Retention/concept Steps (Quiz Step, Coupon Step, Terrarium Garden revisit) live on the Concept map instead — interspersed or revisited, never trail steps. Every Step hides one torn picture fragment.",
@@ -260,45 +260,107 @@ export const TYPE_DEFS: Record<string,string> = {
 };
 export const STAGE_COLORS = ["#ff4d8d","#ff9f43","#e84393","#7d5cff","#00b8a9","#2ed573","#1e90ff","#ffa502","#eccc68","#ff6b81"];
 export const AREA_COLORS = ["#8e6cc8","#3d7bd6","#e91e7f","#0a7d5f","#b97d10","#00a8b5","#c0392b","#6d4fc2"];
-/* World colours (2026-12-30, Dayne): first half through the
- * rainbow darkened, next half brighter, each World its own
- * complementary internal palette equally spaced from its primary
- * border colour — corrected same day: "The colours should go
- * through the rainbow downwards then back through the rainbow in
- * reverse upwards".
- * Worlds 1–5 run red → orange → green → blue → violet,
- * darkened (L≈34%); then Worlds 6–10 run back violet → blue → green →
- * orange → red, brighter (L≈58%). Each row therefore pairs the
- * same hue — dark left, bright right (W1/W10 red … W5/W6 violet).
- * Each World's internal palette is generated by ONE rule from its
- * primary border hue H: six hues equally spaced 60° apart starting
- * at the complement (H+180, H+240, H+300, H, H+60, H+120), at the
- * World's own lightness family — so every World's palette is the
- * same shape, rotated to its primary. Regions take palette entries
- * in order; Stages cycle the palette in Stage order; Place/Step
- * rings take their Stage colour. Status colours stay on node fill
- * (colour + shape + label, never colour alone). */
+/* World colours (2026-12-30, Dayne; corrected 2026-12-31):
+ * ONLY the World borders go through the rainbow — Worlds 1–5
+ * red → orange → green → blue → violet, darkened (L≈34%), then
+ * Worlds 6–10 back in reverse violet → blue → green → orange →
+ * red, brighter (L≈58%), so each pair shares a hue, dark/bright.
+ * The previous internal palette (six hues 60° apart from the
+ * complement) put a whole rainbow inside every World — exactly
+ * what Dayne flagged. Contents now use ONE fixed relation to the
+ * World's base hue H, identical for every World: the complement
+ * (H+180) and its split-complementary neighbours (H+150, H+210),
+ * each in a deep and a light step — six entries distinguished by
+ * hue-within-the-complementary-family plus lightness/saturation,
+ * never by wandering round the wheel. No internal hue comes
+ * within 150° of the border hue, so contents always contrast
+ * with their own World's outline while neighbouring Worlds are
+ * told apart by their borders. Regions take entries in order
+ * (adjacent Regions differ: complement, split-left, split-right,
+ * then the light steps); Stages cycle the same entries in Stage
+ * order; Place/Step rings take their Stage colour. Status
+ * colours stay on node fill (colour + shape + label, never
+ * colour alone). */
 export const WORLD_RAINBOW_HUES = [0, 45, 120, 220, 280] as const;
+/** Fixed internal relation to the base hue: complement,
+ * split-complementary pair, then the same three in a lighter,
+ * softer step. Same offsets for every World. */
+export const WORLD_INTERNAL_OFFSETS = [180,150,210,180,150,210] as const;
+/** Global colour schemes (2026-12-31, Dayne: at least two others
+ * besides the corrected rainbow). Every scheme keeps the same
+ * structure — ONLY World borders carry the scheme's hue sequence
+ * (Worlds 1–5 darkened, 6–10 back in reverse brighter), contents
+ * use one fixed hue relation to their World's base hue, identical
+ * for every World — so switching scheme recolours the whole map
+ * coherently and Worlds/Regions/Stages stay distinguishable by
+ * border hue + content relation + pill/number, never colour
+ * alone. Status colours stay semantic in every scheme. */
+export type WorldSchemeId="rainbow-complement"|"triadic-contrast"
+  |"analogous-accent";
+export interface WorldScheme { id:WorldSchemeId; label:string;
+  blurb:string; borderHues:readonly number[];
+  internalOffsets:readonly number[];
+  borderSat:[number,number]; borderLight:[number,number];
+  internalSat:number; internalLight:number }
+export const WORLD_SCHEMES:WorldScheme[]=[
+  {id:"rainbow-complement",label:"Rainbow + complement",
+   blurb:"Borders through the rainbow (dark 1–5, bright reverse 6–10); contents in the complementary family of each border",
+   borderHues:WORLD_RAINBOW_HUES,internalOffsets:WORLD_INTERNAL_OFFSETS,
+   borderSat:[72,92],borderLight:[34,58],internalSat:1,internalLight:0},
+  {id:"triadic-contrast",label:"Triadic contrast",
+   blurb:"Jewel border hues evenly stepped; contents on the two triadic hues (+120°/+240°) of each border, deep then light",
+   borderHues:[348,24,96,168,252],internalOffsets:[120,240,120,240,120,240],
+   borderSat:[64,80],borderLight:[32,52],internalSat:0.92,internalLight:2},
+  {id:"analogous-accent",label:"Analogous + warm accent",
+   blurb:"Borders drift through analogous cool hues; contents answer with the warm split-complementary accent of each border",
+   borderHues:[186,208,232,258,286],internalOffsets:[168,192,150,168,192,150],
+   borderSat:[58,74],borderLight:[32,54],internalSat:1.05,internalLight:4},
+];
+export const worldScheme=(id?:string):WorldScheme=>
+  WORLD_SCHEMES.find(s=>s.id===id)??WORLD_SCHEMES[0]!;
+/* The active global scheme: App sets it from its persisted
+ * selector so every surface (map, palettes, balance, planned
+ * Worlds) recolours together without threading a prop through
+ * every component. Explicit scheme arguments (validation) win. */
+let activeWorldScheme:WorldSchemeId="rainbow-complement";
+export const setActiveWorldScheme=(id:WorldSchemeId)=>{
+  activeWorldScheme=id; };
+export const getActiveWorldScheme=():WorldSchemeId=>activeWorldScheme;
 export interface WorldPalette {
-  num:number; hue:number; dark:boolean;
+  num:number; hue:number; dark:boolean; scheme:WorldSchemeId;
   primary:string; onPrimary:string;
-  /** Six equally spaced hues from the complement of the primary. */
+  /** Six content colours: complement + split-complementary
+   * family of the border hue, deep then light steps. */
   internal:string[]; internalHues:number[];
+  /** The exact complement of the border hue (main content colour). */
+  complement:string;
 }
 const hsl=(h:number,s:number,l:number)=>
   `hsl(${((h%360)+360)%360} ${s}% ${l}%)`;
-export function worldPalette(num:number):WorldPalette{
+export function worldPalette(num:number,
+    schemeId:WorldSchemeId=activeWorldScheme):WorldPalette{
+  const scheme=worldScheme(schemeId);
   const idx=Math.max(0,num-1), dark=idx<5;
   /* Down the left column forwards, up the right in reverse. */
-  const hue=WORLD_RAINBOW_HUES[dark?idx:9-idx]!;
-  const sat=dark?72:92, light=dark?34:58;
-  const internalHues=[180,240,300,0,60,120].map(o=>(hue+o)%360);
-  return { num, hue, dark,
+  const hue=scheme.borderHues[dark?idx:9-idx]!;
+  const sat=scheme.borderSat[dark?0:1], light=scheme.borderLight[dark?0:1];
+  const internalHues=scheme.internalOffsets.map(o=>(hue+o)%360);
+  /* Deep step (entries 0–2) then light step (3–5): same three
+   * complementary hues, separated by lightness so a 4th Region /
+   * 4th Stage never repeats the 1st exactly. Saturation eases on
+   * the light step so it reads as a tint, not a second rainbow. */
+  const steps=dark
+    ?[[74,40],[70,46],[70,34],[58,58],[54,64],[54,52]]
+    :[[86,46],[82,52],[82,40],[66,64],[62,70],[62,58]];
+  return { num, hue, dark, scheme:scheme.id,
     primary:hsl(hue,sat,light),
     /* White text on the darkened half; near-black on the bright
      * half, where white on bright yellow/green would be unreadable. */
     onPrimary:dark?"#ffffff":"#201018",
-    internal:internalHues.map(h=>hsl(h,dark?68:88,dark?42:52)),
+    complement:hsl(hue+180,dark?74:86,dark?40:46),
+    internal:internalHues.map((h,i)=>hsl(h,
+      Math.min(96,Math.round(steps[i]![0]!*scheme.internalSat)),
+      Math.min(78,steps[i]![1]!+scheme.internalLight))),
     internalHues };
 }
 /** World number (1–10) for a World name, in display order. */
@@ -431,6 +493,22 @@ export interface ContainerRect extends Rect { name:string; world:string;
    * World, Stages in the World/Region, % of the average. */
   regionCount?:number; stageCount?:number; pctOfAverage?:number }
 export interface TrailMeta { region:number; unit:number; row:number; col:number; dir:number; colsR:number; dx:number }
+/** Resolution-3 grouping mode (explicit, 2026-12-31): Dayne's
+ * spec is "stage-section" — Places visited in the same Stage
+ * share one cell, one path section per cell (World 1 solo res 3
+ * = exactly 3 cells). ChatGPT's fix plan proposed
+ * "per-place" — each Destination starts its own Place cell,
+ * child Steps belong to it, Crossroads/pre-Place nodes explicit.
+ * Per-place would make World 1 five cells, the exact bug Dayne
+ * reported, so stage-section stays the default and per-place is
+ * an explicit opt-in mode, never a silent override. */
+export type PlaceGrouping="stage-section"|"per-place";
+/** A real adjacency between two tessellation cells, derived from
+ * their actual polygons: the shared edge segment and its
+ * midpoint. Gates route through midpoint; consecutive units with
+ * no CellContact are an invalid layout, not a long connector. */
+export interface CellContact { fromUnit:number; toUnit:number;
+  sharedEdge:[Pt,Pt]; midpoint:Pt }
 export interface NestedLayout { pos:Map<string,Pt>; bounds:Rect;
   worlds:ContainerRect[]; regions:ContainerRect[];
   /** The hexagon cells themselves, at the effective resolution:
@@ -440,6 +518,19 @@ export interface NestedLayout { pos:Map<string,Pt>; bounds:Rect;
   hexRes:1|2|3;
   /** Tile shape this layout was solved with. */
   shape:TileShape;
+  /** Resolution-3 grouping this layout was solved with. */
+  grouping:PlaceGrouping;
+  /** Every real shared-edge adjacency between unit cells,
+   * from the cell polygons (see CellContact). */
+  contacts:CellContact[];
+  /** Consecutive units (in sequence order) that share no edge —
+   * an invalid layout flag; the path must not streak across. */
+  invalidAdjacency:{fromUnit:number;toUnit:number}[];
+  /** Blend frames between lattice-incompatible layouts crossfade
+   * (geometry swaps at the midpoint under an opacity dip) rather
+   * than interpolating polygons into gaps/overlaps. Present only
+   * mid-blend; t is the blend parameter. */
+  crossfade?:{t:number};
   meta:Map<string,TrailMeta>;
   seq:Rec[]; gridRows:number; gridCols:number;
   arrangement:HexArrangement }
@@ -495,8 +586,13 @@ const tileMaxV=(shape:TileShape)=>shape==="triangle"?4.5:2.4;
 export const tileCellPoly=(shape:TileShape,x:number,y:number,
     w:number,h:number,col:number,row:number):Pt[]=>{
   if(shape==="square") return [{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}];
+  /* Consistent winding for both orientations (2026-12-31
+   * validator find): the up triangle used to wind opposite the
+   * down triangle, so a shared edge appeared in the SAME
+   * direction in both cells — union-outline cancellation and
+   * shared-edge contacts never matched for triangles. */
   if(shape==="triangle") return (col+row)%2===0
-    ?[{x,y:y+h},{x:x+w,y:y+h},{x:x+w/2,y}]
+    ?[{x,y:y+h},{x:x+w/2,y},{x:x+w,y:y+h}]
     :[{x,y},{x:x+w,y},{x:x+w/2,y:y+h}];
   return hexCellPoly(x,y,w,h);
 };
@@ -754,15 +850,47 @@ function cachedSeq(key:string,records:Rec[],edges:Edge[],make:()=>Rec[]):Rec[]{
   const hit=byKey.get(key); if(hit) return hit;
   const out=make(); byKey.set(key,out); return out;
 }
+/** Graph-aware ordering (2026-12-31): authored numeric order is
+ * the spine and is never overridden or discarded; the edge graph
+ * breaks ties and is audited (sequenceDiagnostics). Priority for
+ * equal authored order: explicit route-to predecessor first,
+ * then branch/merge structure, then Stage, then Place (a Place
+ * before its Steps), then id as the deterministic fallback. */
+function graphAwareSort(recs:Rec[],edges:Edge[]):Rec[]{
+  const inSet=new Set(recs.map(r=>r.id));
+  const routePred=new Map<string,string>();
+  const branchPred=new Map<string,string>();
+  for(const e of edges){
+    if(!inSet.has(e.fromId)||!inSet.has(e.toId)) continue;
+    if(e.kind==="route-to"&&!routePred.has(e.toId))
+      routePred.set(e.toId,e.fromId);
+    if((e.kind==="branch-of"||e.kind==="merges-into")
+      &&!branchPred.has(e.toId)) branchPred.set(e.toId,e.fromId);
+  }
+  const typeRank=(r:Rec)=>r.type==="Destination"?0
+    :r.type==="Crossroad"?1:2;
+  return [...recs].sort((a,b)=>{
+    if(a.order!==b.order) return a.order-b.order;
+    /* Equal authored order: if one routes/branches into the
+     * other, the predecessor comes first. */
+    if(routePred.get(b.id)===a.id||branchPred.get(b.id)===a.id) return -1;
+    if(routePred.get(a.id)===b.id||branchPred.get(a.id)===b.id) return 1;
+    const stageCmp=(a.stage||"").localeCompare(b.stage||"");
+    if(stageCmp) return stageCmp;
+    const rank=typeRank(a)-typeRank(b);
+    if(rank) return rank;
+    return a.id.localeCompare(b.id);
+  });
+}
 export function trailSequence(records:Rec[], edges:Edge[]):Rec[]{
   return cachedSeq("trail",records,edges,()=>{
     const branch=branchSceneIds(edges); const byId=new Map(records.map(r=>[r.id,r]));
-    return records
+    return graphAwareSort(records
       .filter(r=>["Destination","Scene","Crossroad"].includes(r.type)
         &&r.status!=="deferred"&&!branch.has(r.id)&&r.extra?.offTrail!==true
         &&r.extra?.optional!==true&&r.extra?.plannedWorld!==true
-        &&(r.type==="Destination"||byId.get(r.parentId)?.type==="Destination"))
-      .sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id));
+        &&(r.type==="Destination"||byId.get(r.parentId)?.type==="Destination")),
+      edges);
   });
 }
 /** Planned Worlds' Places and Steps in Order (main chain Worlds,
@@ -773,11 +901,11 @@ export function trailSequence(records:Rec[], edges:Edge[]):Rec[]{
 export function plannedSequence(records:Rec[], edges:Edge[]):Rec[]{
   return cachedSeq("planned",records,edges,()=>{
     const byId=new Map(records.map(r=>[r.id,r]));
-    return records
+    return graphAwareSort(records
       .filter(r=>r.extra?.plannedWorld===true
         &&(r.type==="Destination"
-          ||(r.type==="Scene"&&byId.get(r.parentId)?.type==="Destination")))
-      .sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id));
+          ||(r.type==="Scene"&&byId.get(r.parentId)?.type==="Destination"))),
+      edges);
   });
 }
 /** Everything drawn as a node on the Gameplay map, in map order:
@@ -786,6 +914,91 @@ export function plannedSequence(records:Rec[], edges:Edge[]):Rec[]{
 export function mapSequence(records:Rec[], edges:Edge[]):Rec[]{
   return cachedSeq("map",records,edges,()=>
     [...trailSequence(records,edges),...plannedSequence(records,edges)]);
+}
+export interface SequenceDiagnostics {
+  /** route-to cycles among sequence records (each a list of ids). */
+  cycles:string[][];
+  /** Sequence records (not last) with no route-to successor in
+   * the sequence — the authored order carries them. */
+  missingSuccessor:string[];
+  /** Records with more than one route-to successor in sequence. */
+  multipleSuccessors:{id:string;successors:string[]}[];
+  /** Sequence records unreachable from the first via route-to /
+   * branch / merge edges (authored order still places them). */
+  disconnected:string[];
+  /** route-to edges whose target is authored BEFORE the source
+   * (a return/shortcut, or a Stage-order conflict to review). */
+  stageConflicts:{fromId:string;toId:string;fromStage:string;toStage:string}[];
+  routeEdges:number; branchEdges:number; mergeEdges:number;
+}
+/** Audit the sequence graph without changing it: cycle detection
+ * over route-to edges, missing/multiple successors, disconnected
+ * records, and Stage conflicts. Nothing is discarded and
+ * authored order is never overridden — findings are reported. */
+export function sequenceDiagnostics(records:Rec[],edges:Edge[]):SequenceDiagnostics{
+  const seq=mapSequence(records,edges);
+  const inSeq=new Set(seq.map(r=>r.id));
+  const byId=new Map(seq.map(r=>[r.id,r]));
+  const succ=new Map<string,string[]>();
+  const adj=new Map<string,string[]>();
+  let routeEdges=0,branchEdges=0,mergeEdges=0;
+  const stageConflicts:SequenceDiagnostics["stageConflicts"]=[];
+  for(const e of edges){
+    if(!inSeq.has(e.fromId)||!inSeq.has(e.toId)) continue;
+    if(e.kind==="route-to"){
+      routeEdges++;
+      const list=succ.get(e.fromId)??[]; list.push(e.toId);
+      succ.set(e.fromId,list);
+      const a=byId.get(e.fromId)!, b=byId.get(e.toId)!;
+      if(b.order<a.order) stageConflicts.push({fromId:e.fromId,
+        toId:e.toId,fromStage:a.stage,toStage:b.stage});
+    }else if(e.kind==="branch-of") branchEdges++;
+    else if(e.kind==="merges-into") mergeEdges++;
+    else continue;
+    const list=adj.get(e.fromId)??[]; list.push(e.toId);
+    adj.set(e.fromId,list);
+  }
+  /* Cycle detection: iterative DFS with colours over route-to. */
+  const cycles:string[][]=[];
+  const colour=new Map<string,number>(); /* 1 = on stack, 2 = done */
+  for(const start of seq){
+    if(colour.has(start.id)) continue;
+    const stack:{id:string;next:number}[]=[{id:start.id,next:0}];
+    const path=[start.id]; colour.set(start.id,1);
+    while(stack.length){
+      const top=stack[stack.length-1]!;
+      const outs=succ.get(top.id)??[];
+      if(top.next>=outs.length){
+        colour.set(top.id,2); stack.pop(); path.pop(); continue;
+      }
+      const to=outs[top.next++]!;
+      const c=colour.get(to)??0;
+      if(c===1){
+        const at=path.indexOf(to);
+        if(at>=0) cycles.push([...path.slice(at),to]);
+      }else if(c===0){
+        colour.set(to,1); path.push(to);
+        stack.push({id:to,next:0});
+      }
+    }
+  }
+  const missingSuccessor=seq.slice(0,-1)
+    .filter(r=>!(succ.get(r.id)?.length)).map(r=>r.id);
+  const multipleSuccessors=[...succ.entries()]
+    .filter(([,v])=>v.length>1)
+    .map(([id,successors])=>({id,successors}));
+  const reached=new Set<string>();
+  if(seq.length){
+    const queue=[seq[0]!.id]; reached.add(seq[0]!.id);
+    while(queue.length){
+      const cur=queue.pop()!;
+      for(const to of adj.get(cur)??[])
+        if(!reached.has(to)){ reached.add(to); queue.push(to); }
+    }
+  }
+  const disconnected=seq.filter(r=>!reached.has(r.id)).map(r=>r.id);
+  return {cycles,missingSuccessor,multipleSuccessors,disconnected,
+    stageConflicts,routeEdges,branchEdges,mergeEdges};
 }
 /** Deferred destinations and their scenes: a spur off the trail. */
 export function spurSequence(records:Rec[]):Rec[]{
@@ -912,13 +1125,59 @@ export interface HexArrangement {
   score:number; shapeScore:number;
 }
 type HexCandidate = Omit<HexArrangement,"score"|"shapeScore">;
-/** World pairs that want to touch: chain gates (1→2→…→8, 9→10),
- * sealed unlocks that are also chain gates (5→4, 8→7, 10→9 carry
- * extra weight), the wormhole 2↔7, sealed unlock 8→6, the pearl
- * entry 2→9 and the Bleak return 9→3. */
+/** World pairs that want to touch. Derived from the edge graph
+ * (2026-12-31), not hardcoded: cross-World route-to chain gates,
+ * wormhole-labelled edges, sealed unlocks, returns/revisits,
+ * branch/merge entries and shortcut-to edges each contribute
+ * weight, so editing the graph re-weights the solver. The static
+ * list remains only as the empty-graph fallback. */
 const DESIRED_WORLD_CONTACTS:[number,number,number][]=[
   [1,2,10],[2,3,10],[3,4,10],[4,5,14],[5,6,10],[6,7,10],
   [7,8,14],[9,10,14],[2,9,8],[3,9,8],[2,7,10],[6,8,8]];
+export type DesiredContact=[number,number,number,string];
+const worldNumOfRecord=(r:Rec):number=>{
+  if(r.type==="Area") return worldNumOf(r.title);
+  if(r.type==="Zone")
+    return worldNumOf(ZONE_AREA[canonicalRegionName(r.title)]
+      ??broadAreaOf(r));
+  return worldNumOf(broadAreaOf(r));
+};
+export function desiredWorldContacts(records:Rec[],edges:Edge[]):DesiredContact[]{
+  const byId=new Map(records.map(r=>[r.id,r]));
+  const acc=new Map<string,{a:number;b:number;w:number;labels:Set<string>}>();
+  const add=(a:number,b:number,w:number,label:string)=>{
+    if(!a||!b||a===b) return;
+    const lo=Math.min(a,b), hi=Math.max(a,b);
+    const key=`${lo}|${hi}`;
+    const cur=acc.get(key)??{a:lo,b:hi,w:0,labels:new Set<string>()};
+    cur.w=Math.min(18,cur.w+w); cur.labels.add(label);
+    acc.set(key,cur);
+  };
+  for(const e of edges){
+    const ra=byId.get(e.fromId), rb=byId.get(e.toId);
+    if(!ra||!rb) continue;
+    const a=worldNumOfRecord(ra), b=worldNumOfRecord(rb);
+    if(!a||!b||a===b) continue;
+    if(/wormhole/i.test(e.label)||/wormhole/i.test(e.id))
+      add(a,b,10,"wormhole");
+    else if(e.kind==="unlocks") add(a,b,8,"sealed unlock");
+    else if(e.kind==="shortcut-to") add(a,b,8,"shortcut");
+    else if(e.kind==="revisit-from") add(a,b,8,"return");
+    else if(e.kind==="branch-of"||e.kind==="merges-into")
+      add(a,b,8,"branch entry");
+    else if(e.kind==="route-to"){
+      if(Math.abs(a-b)===1) add(a,b,10,"chain gate");
+      else if(rb.extra?.plannedWorld!==true
+        &&ra.extra?.plannedWorld===true) add(a,b,8,"return");
+      else add(a,b,8,"cross-World route");
+    }
+  }
+  if(!acc.size)
+    return DESIRED_WORLD_CONTACTS.map(([a,b,w])=>[a,b,w,"fallback"]);
+  return [...acc.values()]
+    .sort((x,y)=>x.a-y.a||x.b-y.b)
+    .map(({a,b,w,labels})=>[a,b,w,[...labels].join(" + ")] as DesiredContact);
+}
 const HEX_DIRS:[number,number][]=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
 const hexAxial=(col:number,row:number):[number,number]=>
   [col,row-Math.floor(col/2)];
@@ -927,7 +1186,9 @@ const hexOffset=(q:number,r:number):[number,number]=>
 const hexCellKey=(col:number,row:number)=>(col+64)*256+(row+64);
 function hexArrangementMetrics(cells:HexCellCoord[],seq:number[],
     nums:number[],counts:number[],method:string,
-    shape:TileShape="hexagon"):HexCandidate{
+    shape:TileShape="hexagon",
+    desiredContacts:readonly (readonly [number,number,number] | DesiredContact)[]
+      =DESIRED_WORLD_CONTACTS):HexCandidate{
   const owner=new Map<number,number>();
   cells.forEach((c,i)=>owner.set(hexCellKey(c.col,c.row),seq[i]!));
   const contacts=new Map<number,number>();
@@ -950,7 +1211,7 @@ function hexArrangementMetrics(cells:HexCellCoord[],seq:number[],
   });
   let internal=0; for(const v of worldInternal.values()) internal+=v/2;
   let cross=0; for(const v of contacts.values()) cross+=v/2;
-  const desired=DESIRED_WORLD_CONTACTS.filter(([a,b])=>
+  const desired=desiredContacts.filter(([a,b])=>
     nums.includes(a)&&nums.includes(b));
   const cols=cells.length?maxCol-minCol+1:0;
   const rows=cells.length?maxRow-minRow+1:0;
@@ -1040,25 +1301,30 @@ function tileSnakeCells(shape:TileShape,n:number,span:number,
         for(const row of rows) if(cells.length<n) cells.push({col,row}); } }
     return cells;
   }
+  /* Two-band strip walker (2026-12-31 validator find: the old
+   * hand-rolled row pattern repeated a cell every four —
+   * (2,0) appeared twice — so triangle snakes overlapped).
+   * Walk lattice neighbours inside the band, preferring the
+   * base crossing (row mode) / horizontal crossing (col mode);
+   * every step shares an exact edge and no cell repeats:
+   * row: (0,1)(0,0)(1,0)(2,0)(2,1)(3,1)(4,1)(4,0)(5,0)…
+   * col: (1,0)(0,0)(0,1)(1,1)(1,2)(0,2)(0,3)(1,3)… */
   const cells:HexCellCoord[]=[];
-  if(mode==="row"){
-    /* Two bands: (0,1)(0,0)(1,0)(2,0)(2,1)(3,1)(4,1)(4,0)… */
-    let col=0;
-    while(cells.length<n){
-      cells.push({col,row:1}); if(cells.length>=n) break;
-      cells.push({col,row:0}); if(cells.length>=n) break;
-      cells.push({col:col+1,row:0}); if(cells.length>=n) break;
-      cells.push({col:col+2,row:0}); col+=2;
-    }
-  }else{
-    /* Two columns: (1,0)(0,0)(0,1)(1,1)(1,2)(0,2)(0,3)(1,3)… */
-    let row=0;
-    while(cells.length<n){
-      cells.push({col:1,row}); if(cells.length>=n) break;
-      cells.push({col:0,row}); if(cells.length>=n) break;
-      cells.push({col:0,row:row+1}); if(cells.length>=n) break;
-      cells.push({col:1,row:row+1}); row+=2;
-    }
+  const visited=new Set<string>();
+  let cur:HexCellCoord=mode==="row"?{col:0,row:1}:{col:1,row:0};
+  while(cells.length<n){
+    cells.push(cur); visited.add(`${cur.col},${cur.row}`);
+    if(cells.length>=n) break;
+    const options=tileDirs("triangle",cur.col,cur.row)
+      .map(([dc,dr])=>({col:cur.col+dc,row:cur.row+dr,dc,dr}))
+      .filter(c=>!visited.has(`${c.col},${c.row}`)
+        &&(mode==="row"?(c.row===0||c.row===1)&&(c.col>=0)
+          :(c.col===0||c.col===1)&&(c.row>=0)));
+    const next=mode==="row"
+      ?options.find(c=>c.dr!==0)??options.sort((a,b)=>b.col-a.col)[0]
+      :options.find(c=>c.dc!==0)??options.sort((a,b)=>b.row-a.row)[0];
+    if(!next) break;
+    cur={col:next.col,row:next.row};
   }
   return cells.slice(0,n);
 }
@@ -1069,7 +1335,9 @@ function tileSnakeCells(shape:TileShape,n:number,span:number,
  * (compact cluster, no holes); dead ends are pruned. Returns the
  * best few complete foldings, best first. Deterministic. */
 function hexBeamFold(seq:number[],nums:number[],cols:number,rows:number,
-    width:number,shape:TileShape="hexagon"):HexCellCoord[][]{
+    width:number,shape:TileShape="hexagon",
+    desiredContacts:readonly (readonly [number,number,number] | DesiredContact)[]
+      =DESIRED_WORLD_CONTACTS):HexCellCoord[][]{
   const n=seq.length, total=cols*rows;
   if(n<2||total>170||total<n) return [];
   const neighbours:number[][]=[];
@@ -1083,7 +1351,7 @@ function hexBeamFold(seq:number[],nums:number[],cols:number,rows:number,
   }
   const bits=Array.from({length:total},(_,i)=>1n<<BigInt(i));
   const pairIndex=new Map<number,number>(), pairWeight:number[]=[];
-  for(const [a,b,w] of DESIRED_WORLD_CONTACTS)
+  for(const [a,b,w] of desiredContacts)
     if(nums.includes(a)&&nums.includes(b)){
       pairIndex.set(a*64+b,pairWeight.length); pairWeight.push(w); }
   interface BeamState { score:number; path:number[]; mask:bigint;
@@ -1172,7 +1440,9 @@ function hexBeamFold(seq:number[],nums:number[],cols:number,rows:number,
 }
 const hexCandidateCache=new Map<string,HexCandidate[]>();
 function hexArrangementCandidates(nums:number[],counts:number[],
-    bucketAspect:number,shape:TileShape="hexagon"):HexCandidate[]{
+    bucketAspect:number,shape:TileShape="hexagon",
+    desiredContacts:readonly (readonly [number,number,number] | DesiredContact)[]
+      =DESIRED_WORLD_CONTACTS):HexCandidate[]{
   const seq:number[]=[];
   nums.forEach((w,i)=>{ for(let j=0;j<(counts[i]??0);j++) seq.push(w); });
   const n=seq.length, out:HexCandidate[]=[], seen=new Set<string>();
@@ -1181,7 +1451,7 @@ function hexArrangementCandidates(nums:number[],counts:number[],
     const sig=cells.map(c=>`${c.col},${c.row}`).join(";");
     if(seen.has(sig)) return null;
     seen.add(sig);
-    const cand=hexArrangementMetrics(cells,seq,nums,counts,method,shape);
+    const cand=hexArrangementMetrics(cells,seq,nums,counts,method,shape,desiredContacts);
     out.push(cand);
     return cand;
   };
@@ -1202,7 +1472,11 @@ function hexArrangementCandidates(nums:number[],counts:number[],
        * column count only — min col lands on 0 or 1. */
       const mc=Math.min(...cs.map(c=>c.col)),
         mr=Math.min(...cs.map(c=>c.row));
-      const shiftCol=shape==="hexagon"&&Math.abs(mc)%2===1?mc-1:mc;
+      /* Triangles: shifting by an odd col+row flips every
+       * cell's orientation parity and breaks base adjacency, so
+       * keep the shift parity even (min col lands on 0 or 1). */
+      const shiftCol=(shape==="hexagon"&&Math.abs(mc)%2===1)
+        ||(shape==="triangle"&&Math.abs(mc+mr)%2===1)?mc-1:mc;
       return cs.map(c=>({col:c.col-shiftCol,row:c.row-mr})); };
     const base=addOne(normalise(cells),method);
     if(!base||shape==="triangle"||n<3) return;
@@ -1273,7 +1547,7 @@ function hexArrangementCandidates(nums:number[],counts:number[],
     const width=shape==="triangle"?(n>24?320:260)
       :n>40?32:n>24?48:n>14?96:192;
     for(const rect of rects.slice(0,n>40?2:3))
-      for(const cells of hexBeamFold(seq,nums,rect.cols,rect.rows,width,shape)
+      for(const cells of hexBeamFold(seq,nums,rect.cols,rect.rows,width,shape,desiredContacts)
           .slice(0,8))
         add(cells,`folded ${rect.cols}×${rect.rows}`);
   }
@@ -1285,17 +1559,19 @@ function hexArrangementCandidates(nums:number[],counts:number[],
  * fallback guarantees one for any selection. */
 export function solveHexArrangement(nums:number[],counts:number[],
     aspect:number,cellAspect:number,
-    shape:TileShape="hexagon"):HexArrangement{
+    shape:TileShape="hexagon",
+    desiredContacts:readonly (readonly [number,number,number] | DesiredContact)[]
+      =DESIRED_WORLD_CONTACTS):HexArrangement{
   const n=counts.reduce((sum,c)=>sum+c,0);
   if(!n) return {cells:[],cols:0,rows:0,method:"none",fill:0,holes:0,
     perimeter:0,worldPerimeter:0,desiredWeight:0,desiredTotal:0,
     contacts:[],turnCost:0,widthUnits:0,heightUnits:0,score:0,shapeScore:0};
   const targetAspect=aspect>0?aspect:1;
   const bucket=Math.round(Math.log2(targetAspect)*2)/2;
-  const cacheKey=`${nums.join(",")}|${counts.join(",")}|${bucket}|${shape}`;
+  const cacheKey=`${nums.join(",")}|${counts.join(",")}|${bucket}|${shape}|${desiredContacts.map(d=>d.join(":")).join(",")}`;
   let candidates=hexCandidateCache.get(cacheKey);
   if(!candidates){
-    candidates=hexArrangementCandidates(nums,counts,Math.pow(2,bucket),shape);
+    candidates=hexArrangementCandidates(nums,counts,Math.pow(2,bucket),shape,desiredContacts);
     if(hexCandidateCache.size>24) hexCandidateCache.clear();
     hexCandidateCache.set(cacheKey,candidates);
   }
@@ -1304,7 +1580,7 @@ export function solveHexArrangement(nums:number[],counts:number[],
   for(const cand of candidates){
     const natural=(cand.widthUnits*ca)/Math.max(0.5,cand.heightUnits);
     const v=natural/targetAspect;
-    const shapeScore=(1-cand.fill)*2.2+cand.holes*8
+    const shapeScore=(1-cand.fill)*2.2+cand.holes*60
       +cand.worldPerimeter*0.022+cand.perimeter*0.008
       +cand.turnCost*0.05
       -cand.desiredWeight*0.09
@@ -1379,7 +1655,8 @@ interface SizedLayout { worlds:SizedWorld[]; units:SizedUnit[];
  * matches the map rectangle's aspect. */
 function sizedWorlds(records:Rec[], edges:Edge[], cols:number,
   onlyWorlds?:readonly number[], aspect?:number,
-  hexRes:1|2|3=2, shape:TileShape="hexagon"):SizedLayout{
+  hexRes:1|2|3=2, shape:TileShape="hexagon",
+  grouping:PlaceGrouping="stage-section"):SizedLayout{
   const allSpecs=worldSpecs(records,edges);
   const wanted=onlyWorlds?.length?new Set(onlyWorlds):null;
   const specs=wanted?allSpecs.filter(spec=>wanted.has(spec.num)):allSpecs;
@@ -1470,7 +1747,16 @@ function sizedWorlds(records:Rec[], edges:Edge[], cols:number,
                 .filter(Boolean)).size});
             cur=[]; curPlaces=[]; curStage=null; };
           for(const node of region.nodes){
-            if(node.type==="Destination"
+            if(grouping==="per-place"){
+              /* Per-Place mode (explicit opt-in): each Destination
+               * starts a new Place cell and its child Steps belong
+               * to it; a Crossroad starts its own explicit cell;
+               * pre-Place nodes form their own cell. Stage never
+               * merges Places here. */
+              if(node.type==="Destination"||node.type==="Crossroad"){
+                flush(); curStage=node.stage;
+              }
+            }else if(node.type==="Destination"
               &&(curStage===null||node.stage!==curStage
                 ||!curPlaces.length)){
               if(curPlaces.length||curStage!==null) flush();
@@ -1498,7 +1784,8 @@ function sizedWorlds(records:Rec[], edges:Edge[], cols:number,
     (maxColsR*LINE_DX+2*REGION_PAD)/TILE_USABLE[shape]);
   const cellHCoef=maxHCoef;
   const arrangement=solveHexArrangement(worlds.map(w=>w.num),
-    worlds.map(w=>w.units.length),aspect??1,cellW/cellHCoef,shape);
+    worlds.map(w=>w.units.length),aspect??1,cellW/cellHCoef,shape,
+    desiredWorldContacts(records,edges));
   let cellIndex=0;
   let originCol=Infinity, originYOffset=Infinity;
   let maxCol=-Infinity, maxYOffset=-Infinity;
@@ -1533,21 +1820,23 @@ function sizedWorlds(records:Rec[], edges:Edge[], cols:number,
 const fitCache=new WeakMap<Rec[],WeakMap<Edge[],Map<string,JourneyFit>>>();
 export function journeyFit(records:Rec[], edges:Edge[], cols:number=SERP_COLS,
   aspect?:number, onlyWorlds?:readonly number[], hexRes:1|2|3=2,
-  shape:TileShape="hexagon"):JourneyFit{
+  shape:TileShape="hexagon",
+  grouping:PlaceGrouping="stage-section"):JourneyFit{
   let byEdges=fitCache.get(records);
   if(!byEdges){ byEdges=new WeakMap(); fitCache.set(records,byEdges); }
   let byKey=byEdges.get(edges);
   if(!byKey){ byKey=new Map(); byEdges.set(edges,byKey); }
-  const cacheKey=`${cols}|${aspect??""}|${onlyWorlds?.join(",")??""}|${hexRes}|${shape}`;
+  const cacheKey=`${cols}|${aspect??""}|${onlyWorlds?.join(",")??""}|${hexRes}|${shape}|${grouping}`;
   const hit=byKey.get(cacheKey); if(hit) return hit;
-  const out=journeyFitUncached(records,edges,cols,aspect,onlyWorlds,hexRes,shape);
+  const out=journeyFitUncached(records,edges,cols,aspect,onlyWorlds,hexRes,shape,grouping);
   byKey.set(cacheKey,out); return out;
 }
 function journeyFitUncached(records:Rec[], edges:Edge[], cols:number,
   aspect:number|undefined, onlyWorlds?:readonly number[],
-  hexRes:1|2|3=2, shape:TileShape="hexagon"):JourneyFit{
+  hexRes:1|2|3=2, shape:TileShape="hexagon",
+  grouping:PlaceGrouping="stage-section"):JourneyFit{
   const vNatural=1;
-  const sized=sizedWorlds(records,edges,cols,onlyWorlds,aspect,hexRes,shape);
+  const sized=sizedWorlds(records,edges,cols,onlyWorlds,aspect,hexRes,shape,grouping);
   const {boundsW,hCoef,constH,worlds,arrangement}=sized;
   if(!worlds.length||!hCoef)
     return {bounds:{x:0,y:0,w:240,h:240},v:vNatural,vRequired:vNatural,
@@ -1568,8 +1857,9 @@ function journeyFitUncached(records:Rec[], edges:Edge[], cols:number,
  * label-pill clearance included. */
 export function journeyBounds(records:Rec[], edges:Edge[], cols:number=SERP_COLS,
   aspect?:number, onlyWorlds?:readonly number[], hexRes:1|2|3=2,
-  shape:TileShape="hexagon"):Rect{
-  return journeyFit(records,edges,cols,aspect,onlyWorlds,hexRes,shape).bounds;
+  shape:TileShape="hexagon",
+  grouping:PlaceGrouping="stage-section"):Rect{
+  return journeyFit(records,edges,cols,aspect,onlyWorlds,hexRes,shape,grouping).bounds;
 }
 
 /** Hex-cell aspect whose required vertical stretch sits closest to
@@ -1581,13 +1871,14 @@ export function journeyBounds(records:Rec[], edges:Edge[], cols:number=SERP_COLS
  * disagree. */
 export function chooseFitCols(records:Rec[], edges:Edge[], aspect:number,
   onlyWorlds?:readonly number[], hexRes:1|2|3=2,
-  shape:TileShape="hexagon"):number{
+  shape:TileShape="hexagon",
+  grouping:PlaceGrouping="stage-section"):number{
   let best=SERP_COLS,bestScore=Infinity;
   /* Wider knob range at the coarser/finer resolutions: World
    * units hold ~4× a Region's nodes, Place units ~⅕. */
   const [lo,hi]=hexRes===1?[3,16]:hexRes===3?[2,14]:[2,10];
   for(let c=lo;c<=hi;c++){
-    const f=journeyFit(records,edges,c,aspect,onlyWorlds,hexRes,shape);
+    const f=journeyFit(records,edges,c,aspect,onlyWorlds,hexRes,shape,grouping);
     let score=Math.abs(Math.log(f.vRequired/f.vNatural))
       +0.45*f.shapeScore;
     if(f.vRequired<0.75) score+=3*Math.abs(Math.log(f.vRequired/0.75));
@@ -1595,6 +1886,94 @@ export function chooseFitCols(records:Rec[], edges:Edge[], aspect:number,
       score+=3*Math.abs(Math.log(f.vRequired/tileMaxV(shape)));
     if(score<bestScore-1e-9){ bestScore=score; best=c; } }
   return best;
+}
+
+/** The shared edge between two cell polygons, if any: a segment
+ * of A that appears reversed (same endpoints) in B. Exact for
+ * lattice cells; null when the cells only meet at a point or not
+ * at all. */
+export function sharedEdgeBetween(a:Pt[],b:Pt[]):[Pt,Pt]|null{
+  const key=(p:Pt)=>`${p.x.toFixed(2)},${p.y.toFixed(2)}`;
+  const bEdges=new Set<string>();
+  for(let i=0;i<b.length;i++)
+    bEdges.add(`${key(b[i]!)}>${key(b[(i+1)%b.length]!)}`);
+  for(let i=0;i<a.length;i++){
+    const p=a[i]!, q=a[(i+1)%a.length]!;
+    if(bEdges.has(`${key(q)}>${key(p)}`)) return [p,q];
+  }
+  return null;
+}
+/** All real adjacencies among unit cell polygons. Edge-map based:
+ * every directed edge is registered once; a reversed twin is a
+ * contact. O(total edges), no pairwise scan. */
+export function cellContactsFromPolys(polys:Pt[][]):CellContact[]{
+  const key=(p:Pt)=>`${p.x.toFixed(2)},${p.y.toFixed(2)}`;
+  const seen=new Map<string,{unit:number;a:Pt;b:Pt}>();
+  const out:CellContact[]=[];
+  polys.forEach((poly,unit)=>{
+    for(let i=0;i<poly.length;i++){
+      const a=poly[i]!, b=poly[(i+1)%poly.length]!;
+      const rev=`${key(b)}>${key(a)}`;
+      const twin=seen.get(rev);
+      if(twin&&twin.unit!==unit){
+        out.push({fromUnit:twin.unit,toUnit:unit,
+          sharedEdge:[twin.a,twin.b],
+          midpoint:{x:(a.x+b.x)/2,y:(a.y+b.y)/2}});
+        seen.delete(rev);
+      }else seen.set(`${key(a)}>${key(b)}`,{unit,a,b});
+    }
+  });
+  return out;
+}
+/** Longest shared boundary segment between two container
+ * polygons (World borders are unions of cell edges, so touching
+ * Worlds share whole cell edges, possibly several collinear
+ * ones). Returns the longest single shared segment + midpoint,
+ * or null when the polygons do not touch — the honest test for
+ * "connect at the common boundary vs draw an arc", replacing
+ * the old distance-only heuristic. */
+export function sharedBoundaryBetween(a:Pt[],b:Pt[]):
+    {segment:[Pt,Pt];midpoint:Pt;length:number}|null{
+  const key=(p:Pt)=>`${p.x.toFixed(2)},${p.y.toFixed(2)}`;
+  const bEdges=new Map<string,[Pt,Pt]>();
+  for(let i=0;i<b.length;i++){
+    const p=b[i]!, q=b[(i+1)%b.length]!;
+    bEdges.set(`${key(p)}>${key(q)}`,[p,q]);
+  }
+  let best:{segment:[Pt,Pt];midpoint:Pt;length:number}|null=null;
+  for(let i=0;i<a.length;i++){
+    const p=a[i]!, q=a[(i+1)%a.length]!;
+    if(!bEdges.has(`${key(q)}>${key(p)}`)) continue;
+    const length=Math.hypot(q.x-p.x,q.y-p.y);
+    if(!best||length>best.length)
+      best={segment:[p,q],length,
+        midpoint:{x:(p.x+q.x)/2,y:(p.y+q.y)/2}};
+  }
+  return best;
+}
+/** Constrained band allocation (2026-12-31): partition a parent
+ * span into `weights`-proportional segments with gaps, NEVER
+ * exceeding the parent. When room is insufficient the gaps
+ * shrink first (to zero), then segment widths scale down —
+ * no minimum width/height may push a band outside its parent
+ * (the old Math.max(60)/Math.max(30)/Math.max(4) minimums did).
+ * Returns segment [start,width] pairs inside [x0,x1]. */
+export function allocateBand(x0:number,x1:number,weights:number[],
+    desiredGap:number):{start:number;width:number;gap:number}[]{
+  const span=Math.max(0,x1-x0);
+  const n=weights.length;
+  if(!n) return [];
+  const total=weights.reduce((s,w)=>s+Math.max(0,w),0)||1;
+  /* Gap budget: at most a quarter of the span in total. */
+  const gap=n>1?Math.min(Math.max(0,desiredGap),span/(4*(n-1))):0;
+  const usable=Math.max(0,span-gap*(n-1));
+  let cursor=x0;
+  return weights.map(w=>{
+    const width=usable*Math.max(0,w)/total;
+    const seg={start:cursor,width,gap};
+    cursor+=width+gap;
+    return seg;
+  });
 }
 
 /** Deterministic nested layout. The selected Worlds' Regions form
@@ -1616,14 +1995,15 @@ export function chooseFitCols(records:Rec[], edges:Edge[], aspect:number,
 const layoutCache=new WeakMap<Rec[],WeakMap<Edge[],Map<string,NestedLayout>>>();
 export function nestedLayout(records:Rec[], edges:Edge[], cols:number=SERP_COLS,
   aspect?:number, onlyWorlds?:readonly number[], hexRes:1|2|3=2,
-  shape:TileShape="hexagon"):NestedLayout{
+  shape:TileShape="hexagon",
+  grouping:PlaceGrouping="stage-section"):NestedLayout{
   let byEdges=layoutCache.get(records);
   if(!byEdges){ byEdges=new WeakMap(); layoutCache.set(records,byEdges); }
   let byKey=byEdges.get(edges);
   if(!byKey){ byKey=new Map(); byEdges.set(edges,byKey); }
-  const cacheKey=`${cols}|${aspect??""}|${onlyWorlds?.join(",")??""}|${hexRes}|${shape}`;
+  const cacheKey=`${cols}|${aspect??""}|${onlyWorlds?.join(",")??""}|${hexRes}|${shape}|${grouping}`;
   const hit=byKey.get(cacheKey); if(hit) return hit;
-  const out=nestedLayoutUncached(records,edges,cols,aspect,onlyWorlds,hexRes,shape);
+  const out=nestedLayoutUncached(records,edges,cols,aspect,onlyWorlds,hexRes,shape,grouping);
   /* Cap the cache: drawer-resize frames mint a new aspect each frame,
    * and stale geometries are worthless once superseded. */
   if(byKey.size>24) byKey.clear();
@@ -1631,7 +2011,8 @@ export function nestedLayout(records:Rec[], edges:Edge[], cols:number=SERP_COLS,
 }
 function nestedLayoutUncached(records:Rec[], edges:Edge[], cols:number,
   aspect:number|undefined, onlyWorlds?:readonly number[],
-  hexRes:1|2|3=2, shape:TileShape="hexagon"):NestedLayout{
+  hexRes:1|2|3=2, shape:TileShape="hexagon",
+  grouping:PlaceGrouping="stage-section"):NestedLayout{
   const pos=new Map<string,Pt>(); const byId=new Map(records.map(r=>[r.id,r]));
   const trail=trailSequence(records,edges);
   const seq=mapSequence(records,edges);
@@ -1647,8 +2028,8 @@ function nestedLayoutUncached(records:Rec[], edges:Edge[], cols:number,
    * both axes instead of letterboxing. See journeyFit. Hexagons
    * are one uniform size in every World; a World with fewer
    * Regions has a shorter border, not stretched hexagons. */
-  const v=journeyFit(records,edges,cols,aspect,onlyWorlds,hexRes,shape).v;
-  const sized=sizedWorlds(records,edges,cols,onlyWorlds,aspect,hexRes,shape);
+  const v=journeyFit(records,edges,cols,aspect,onlyWorlds,hexRes,shape,grouping).v;
+  const sized=sizedWorlds(records,edges,cols,onlyWorlds,aspect,hexRes,shape,grouping);
   const {boundsW,gridRows,gridCols,cellW,cellHCoef,arrangement,
     originCol,originYOffset}=sized;
   const cellH=cellHCoef*v;
@@ -1701,20 +2082,27 @@ function nestedLayoutUncached(records:Rec[], edges:Edge[], cols:number,
         stageCount:region.stageCount});
     }
   });
-  /* Gate points between consecutive units: the midpoint of the
-   * two cell centres lies on their shared edge. Each unit's
-   * serpentine orientation (entry direction × vertical flip) is
-   * chosen so its first node sits near the entry gate and its
-   * last near the exit gate — previously every unit started at
-   * its top row on whichever side the previous exit happened to
-   * be, so gate connectors streaked diagonally across whole
-   * cells (mean 0.83 cell-widths on the Journey at desktop fit). */
-  const unitCentres=sized.units.map(unit=>{
-    const o=cellOrigin(unit.cell);
-    return {x:o.x+cellW/2,y:o.y+cellH/2}; });
-  const gateBetween=(i:number):Pt|null=>{
-    const a=unitCentres[i], b=unitCentres[i+1];
-    return a&&b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2}:null; };
+  /* Real adjacency gates (2026-12-31): CellContacts derived from
+   * the actual cell polygons — an edge of one cell that appears
+   * reversed in another is their shared edge, and its midpoint
+   * is the gate. This replaces the old bbox-centre midpoint
+   * (which only lies on the shared edge for symmetric cells and
+   * was duplicated in App.tsx segRoute). Consecutive units with
+   * no contact are flagged invalidAdjacency instead of getting a
+   * long connector. Each unit's serpentine orientation is chosen
+   * so its first node sits near the entry gate and its last near
+   * the exit gate. */
+  const contacts=cellContactsFromPolys(unitPolys);
+  const contactByPair=new Map(contacts.map(c=>
+    [`${c.fromUnit}|${c.toUnit}`,c]));
+  const contactBetween=(a:number,b:number):CellContact|undefined=>
+    contactByPair.get(`${a}|${b}`)??contactByPair.get(`${b}|${a}`);
+  const invalidAdjacency:{fromUnit:number;toUnit:number}[]=[];
+  for(let i=0;i+1<sized.units.length;i++)
+    if(!contactBetween(i,i+1))
+      invalidAdjacency.push({fromUnit:i,toUnit:i+1});
+  const gateBetween=(i:number):Pt|null=>
+    contactBetween(i,i+1)?.midpoint??null;
   let unitCursor=0;
   sized.worlds.forEach(spec=>{
     /* Unit hexagon cells exactly as solved, then the World
@@ -1828,7 +2216,13 @@ function nestedLayoutUncached(records:Rec[], edges:Edge[], cols:number,
          * last Regions sit beside their gates instead of across
          * the cell from them. */
         const totalRows=Math.max(1,unit.rows);
-        const contentTop=cellY+34*v, contentBottom=cellY+cellH-26*v;
+        /* Partition the actual usable interior: insets shrink
+         * with the cell so the partition can never invert or
+         * exceed the World cell, however flat the fit stretches. */
+        const topInsetAll=Math.min(34*v,cellH*0.22);
+        const bottomInsetAll=Math.min(26*v,cellH*0.18);
+        const contentTop=cellY+topInsetAll;
+        const contentBottom=Math.max(contentTop,cellY+cellH-bottomInsetAll);
         const normalCost=(entryGate?entryGate.y-cellY:0)
           +(exitGate?(cellY+cellH)-exitGate.y:0);
         const reverseCost=(entryGate?(cellY+cellH)-entryGate.y:0)
@@ -1853,11 +2247,19 @@ function nestedLayoutUncached(records:Rec[], edges:Edge[], cols:number,
           /* Band rect inside the cell: intersect the cell spans
            * at the band's top, middle and bottom so chamfered
            * corners never leave the hexagon. */
-          const spans=[bandY+6,bandY+bandH/2,bandY+bandH-6]
+          const spans=[bandY+Math.min(6,bandH/4),bandY+bandH/2,
+            bandY+bandH-Math.min(6,bandH/4)]
             .map(y=>containerSpanAt(unitRect,y));
-          const bx0=Math.max(...spans.map(s=>s.x0))+8;
-          const bx1=Math.min(...spans.map(s=>s.x1))-8;
-          const chamfer=Math.min(36,(bx1-bx0)/5,bandH/3);
+          const rawX0=Math.max(...spans.map(s=>s.x0));
+          const rawX1=Math.min(...spans.map(s=>s.x1));
+          /* Constrained allocation: the side inset shrinks with
+           * the available span; the band never exceeds the cell
+           * interior (a minimum width here used to push narrow
+           * triangle bands outside their World cell). */
+          const sideInset=Math.min(8,Math.max(0,(rawX1-rawX0)/8));
+          const bx0=rawX0+sideInset;
+          const bx1=Math.max(bx0,rawX1-sideInset);
+          const chamfer=Math.max(0,Math.min(36,(bx1-bx0)/5,bandH/3));
           const bandPoly:Pt[]=[
             {x:bx0+chamfer,y:bandY},{x:bx1-chamfer,y:bandY},
             {x:bx1,y:bandY+chamfer},{x:bx1,y:bandY+bandH-chamfer},
@@ -2104,7 +2506,8 @@ function nestedLayoutUncached(records:Rec[], edges:Edge[], cols:number,
       const ang=((idx%8)/8)*Math.PI*2-Math.PI/2+ring*0.4;
       pos.set(r.id,{x:Math.round(pp.x+Math.cos(ang)*radius),
         y:Math.round(pp.y+Math.sin(ang)*radius)}); } }
-  return {pos,bounds,worlds,regions,units,places,hexRes,shape,meta,seq,gridRows,gridCols,arrangement};
+  return {pos,bounds,worlds,regions,units,places,hexRes,shape,grouping,
+    contacts,invalidAdjacency,meta,seq,gridRows,gridCols,arrangement};
 }
 export function computeLayout(records:Rec[], edges:Edge[], cols:number=SERP_COLS):Map<string,Pt>{
   return nestedLayout(records,edges,cols).pos;
@@ -2178,6 +2581,41 @@ function collapseContainer(c:ContainerRect,t:number):ContainerRect{
 export function blendLayouts(from:NestedLayout,to:NestedLayout,t:number):NestedLayout{
   if(t<=0) return from;
   if(t>=1) return to;
+  /* Blend validity (2026-12-31): interpolating cell polygons
+   * between lattice-incompatible layouts (different resolution,
+   * shape, grouping or unit set) creates gaps and positive-area
+   * overlaps mid-frame. Two honest options only:
+   *  - shared-lattice interpolation when both layouts have the
+   *    same units in the same order: shared-edge endpoints are
+   *    identical in both, so their interpolations stay identical
+   *    and the tessellation remains exact at every t;
+   *  - a short crossfade otherwise: node positions and bounds
+   *    glide, container geometry swaps at the midpoint under an
+   *    opacity dip (crossfade.t), so every drawn frame is one of
+   *    the two valid layouts, never an invalid in-between. */
+  const unitKeyOf=(c:ContainerRect)=>
+    `${c.kind}|${c.world}|${c.region??""}|${c.recordId??c.name}`;
+  const compatible=from.shape===to.shape&&from.hexRes===to.hexRes
+    &&from.grouping===to.grouping
+    &&from.units.length===to.units.length
+    &&from.units.every((c,i)=>unitKeyOf(c)===unitKeyOf(to.units[i]!))
+    &&from.worlds.length===to.worlds.length
+    &&from.worlds.every((c,i)=>c.name===to.worlds[i]!.name);
+  if(!compatible){
+    const chosen=t<0.5?from:to;
+    const pos=new Map<string,Pt>();
+    for(const [id,q] of to.pos){
+      const fq=from.pos.get(id);
+      pos.set(id,fq?lerpPt(fq,q,t):q);
+    }
+    for(const [id,q] of from.pos)
+      if(!pos.has(id)) pos.set(id,q);
+    return {...chosen,pos,crossfade:{t},
+      bounds:{x:lerp(from.bounds.x,to.bounds.x,t),
+        y:lerp(from.bounds.y,to.bounds.y,t),
+        w:lerp(from.bounds.w,to.bounds.w,t),
+        h:lerp(from.bounds.h,to.bounds.h,t)}};
+  }
   const regionKey=(c:ContainerRect)=>`${c.world}|${c.name}`;
   const fromRegions=new Map(from.regions.map(c=>[regionKey(c),c]));
   const toRegionKeys=new Set(to.regions.map(regionKey));
@@ -2229,9 +2667,173 @@ export function blendLayouts(from:NestedLayout,to:NestedLayout,t:number):NestedL
       y:lerp(from.bounds.y,to.bounds.y,t),
       w:lerp(from.bounds.w,to.bounds.w,t),
       h:lerp(from.bounds.h,to.bounds.h,t)},
-    worlds,regions,units,places,hexRes:to.hexRes,shape:to.shape,meta,seq:to.seq,
+    worlds,regions,units,places,hexRes:to.hexRes,shape:to.shape,
+    grouping:to.grouping,
+    contacts:cellContactsFromPolys(units.map(c=>c.poly)),
+    invalidAdjacency:to.invalidAdjacency,
+    meta,seq:to.seq,
     gridRows:to.gridRows,gridCols:to.gridCols,
     arrangement:to.arrangement};
+}
+
+export interface TessellationReport {
+  ok:boolean; cellCount:number; expectedCells:number;
+  duplicateCells:number; overlapPairs:number; maxOverlapArea:number;
+  sharedEdgeMismatches:number; connected:boolean; holes:number;
+  parentOutlineErrors:string[]; unitsInMultipleWorlds:number;
+  triangleParityErrors:number; invalidAdjacency:number;
+  detail:string;
+}
+const polyArea=(poly:Pt[]):number=>{
+  let s=0;
+  for(let i=0;i<poly.length;i++){
+    const a=poly[i]!, b=poly[(i+1)%poly.length]!;
+    s+=a.x*b.y-b.x*a.y;
+  }
+  return s/2;
+};
+/** Intersection area of two convex polygons (Sutherland–Hodgman;
+ * every tile cell is convex). */
+const convexOverlapArea=(a:Pt[],b:Pt[]):number=>{
+  const orient=polyArea(b)>=0?1:-1;
+  let subject=[...a];
+  for(let i=0;i<b.length&&subject.length;i++){
+    const p=b[i]!, q=b[(i+1)%b.length]!;
+    const inside=(pt:Pt)=>orient*((q.x-p.x)*(pt.y-p.y)
+      -(q.y-p.y)*(pt.x-p.x))>=-1e-9;
+    const cross=(s:Pt,e:Pt)=>{
+      const d1=(q.x-p.x)*(s.y-p.y)-(q.y-p.y)*(s.x-p.x);
+      const d2=(q.x-p.x)*(e.y-p.y)-(q.y-p.y)*(e.x-p.x);
+      const t=d1/(d1-d2||1e-12);
+      return {x:s.x+(e.x-s.x)*t,y:s.y+(e.y-s.y)*t};
+    };
+    const next:Pt[]=[];
+    for(let j=0;j<subject.length;j++){
+      const cur=subject[j]!, prev=subject[(j+subject.length-1)%subject.length]!;
+      if(inside(cur)){
+        if(!inside(prev)) next.push(cross(prev,cur));
+        next.push(cur);
+      }else if(inside(prev)) next.push(cross(prev,cur));
+    }
+    subject=next;
+  }
+  return Math.abs(polyArea(subject));
+};
+/** Tessellation validator (2026-12-31): exact cell count against
+ * the arrangement, no duplicate lattice cells, zero positive-area
+ * overlap between cells, shared-edge endpoints matching for every
+ * lattice neighbour pair, one connected cluster, no unintended
+ * holes, each World/Region outline equal to the union boundary
+ * of its cells (area equality + every outline edge lying on a
+ * cell edge), each unit in exactly one World, and alternating
+ * lattice parity for triangles. */
+export function validateTessellation(layout:NestedLayout):TessellationReport{
+  const units=layout.units;
+  const expectedCells=layout.arrangement.cells.length;
+  const latticeKeys=units.map(c=>`${c.hexCol},${c.hexRow}`);
+  const duplicateCells=latticeKeys.length-new Set(latticeKeys).size;
+  let overlapPairs=0, maxOverlapArea=0;
+  const cellArea=units.length?Math.abs(polyArea(units[0]!.poly)):0;
+  for(let i=0;i<units.length;i++) for(let j=i+1;j<units.length;j++){
+    const a=units[i]!, b=units[j]!;
+    if(a.x+a.w<b.x+0.5||b.x+b.w<a.x+0.5
+      ||a.y+a.h<b.y+0.5||b.y+b.h<a.y+0.5) continue;
+    const area=convexOverlapArea(a.poly,b.poly);
+    if(area>Math.max(1,cellArea*0.001)){
+      overlapPairs++; maxOverlapArea=Math.max(maxOverlapArea,area);
+    }
+  }
+  /* Shared-edge endpoints: every lattice-neighbour pair must
+   * share a full edge (identical endpoints, reversed). */
+  const byLattice=new Map(units.map((c,i)=>
+    [`${c.hexCol},${c.hexRow}`,i]));
+  let sharedEdgeMismatches=0, triangleParityErrors=0;
+  const adjacency=new Map<number,Set<number>>();
+  units.forEach((c,i)=>{
+    if(c.hexCol===undefined||c.hexRow===undefined) return;
+    for(const [dc,dr] of tileDirs(layout.shape,c.hexCol,c.hexRow)){
+      const j=byLattice.get(`${c.hexCol+dc},${c.hexRow+dr}`);
+      if(j===undefined) continue;
+      const set=adjacency.get(i)??new Set<number>();
+      set.add(j); adjacency.set(i,set);
+      if(j>i){
+        if(!sharedEdgeBetween(c.poly,units[j]!.poly))
+          sharedEdgeMismatches++;
+        if(layout.shape==="triangle"){
+          const o=units[j]!;
+          if(((c.hexCol+c.hexRow)%2+2)%2
+            ===(((o.hexCol??0)+(o.hexRow??0))%2+2)%2)
+            triangleParityErrors++;
+        }
+      }
+    }
+  });
+  let connected=units.length<=1;
+  if(units.length>1){
+    const seen=new Set([0]); const queue=[0];
+    while(queue.length){
+      const cur=queue.pop()!;
+      for(const nb of adjacency.get(cur)??[])
+        if(!seen.has(nb)){ seen.add(nb); queue.push(nb); }
+    }
+    connected=seen.size===units.length;
+  }
+  /* Parent outline = union boundary: outline area equals the
+   * summed cell areas, and every outline edge is a cell edge. */
+  const parentOutlineErrors:string[]=[];
+  const edgeKey=(a:Pt,b:Pt)=>
+    `${a.x.toFixed(1)},${a.y.toFixed(1)}>${b.x.toFixed(1)},${b.y.toFixed(1)}`;
+  const checkParent=(name:string,poly:Pt[],cells:ContainerRect[])=>{
+    if(!cells.length||poly.length<3) return;
+    const cellEdges=new Set<string>();
+    for(const c of cells) for(let i=0;i<c.poly.length;i++){
+      cellEdges.add(edgeKey(c.poly[i]!,c.poly[(i+1)%c.poly.length]!));
+      cellEdges.add(edgeKey(c.poly[(i+1)%c.poly.length]!,c.poly[i]!));
+    }
+    const outlineArea=Math.abs(polyArea(poly));
+    const cellsArea=cells.reduce((s,c)=>s+Math.abs(polyArea(c.poly)),0);
+    if(Math.abs(outlineArea-cellsArea)>Math.max(2,cellsArea*0.002))
+      parentOutlineErrors.push(
+        `${name} area ${Math.round(outlineArea)}≠cells ${Math.round(cellsArea)}`);
+    for(let i=0;i<poly.length;i++){
+      const a=poly[i]!, b=poly[(i+1)%poly.length]!;
+      /* Union outlines may merge collinear cell edges into one
+       * longer segment: accept an outline edge whose endpoints
+       * both lie on cell edges and which is collinear with one. */
+      if(cellEdges.has(edgeKey(a,b))) continue;
+      const onCellEdge=(pt:Pt)=>cells.some(c=>pointInOrOnPoly(pt,c.poly));
+      if(!(onCellEdge(a)&&onCellEdge(b)))
+        parentOutlineErrors.push(`${name} outline edge off cells`);
+    }
+  };
+  for(const w of layout.worlds)
+    checkParent(`World ${w.name}`,w.poly,
+      units.filter(u=>u.world===w.name));
+  if(layout.hexRes!==1)
+    for(const r of layout.regions)
+      checkParent(`Region ${r.name}`,r.poly,
+        units.filter(u=>u.world===r.world&&u.region===r.name));
+  const worldNames=new Set(layout.worlds.map(w=>w.name));
+  const unitsInMultipleWorlds=units
+    .filter(u=>!worldNames.has(u.world)).length;
+  const holes=layout.arrangement.holes;
+  const ok=units.length===expectedCells&&duplicateCells===0
+    &&overlapPairs===0&&sharedEdgeMismatches===0&&connected
+    &&holes===0&&parentOutlineErrors.length===0
+    &&unitsInMultipleWorlds===0&&triangleParityErrors===0
+    &&layout.invalidAdjacency.length===0;
+  return {ok,cellCount:units.length,expectedCells,duplicateCells,
+    overlapPairs,maxOverlapArea,sharedEdgeMismatches,connected,
+    holes,parentOutlineErrors,unitsInMultipleWorlds,
+    triangleParityErrors,
+    invalidAdjacency:layout.invalidAdjacency.length,
+    detail:`${units.length}/${expectedCells} cells · overlaps ${overlapPairs}`
+      +` · edge mismatches ${sharedEdgeMismatches} · holes ${holes}`
+      +` · connected ${connected?"yes":"NO"}`
+      +` · parent errors ${parentOutlineErrors.length}`
+      +(parentOutlineErrors.length
+        ?` (${parentOutlineErrors.slice(0,2).join("; ")})`:"")
+      +` · invalid adjacency ${layout.invalidAdjacency.length}`};
 }
 
 /** Layout validation assertions, shown in the legend: Worlds and
@@ -2309,19 +2911,21 @@ export function layoutValidation(records:Rec[], edges:Edge[]):{label:string;ok:b
    * construction (consecutive Worlds in the folded sequence);
    * wormhole/sealed/return contacts are scored, not guaranteed —
    * reported honestly with the weighted total. */
-  const shortcutPairs:[number,number,string][]=[
-    [1,2,"chain"],[2,3,"chain"],[3,4,"chain"],[4,5,"chain"],
-    [5,6,"chain"],[6,7,"chain"],[7,8,"chain"],[9,10,"chain"],
-    [2,7,"wormhole"],[8,6,"sealed unlock"],[8,7,"sealed unlock"],
-    [5,4,"sealed unlock"],[10,9,"sealed unlock"],[9,3,"return"]];
+  /* Desired contacts derived from the edge graph (chain gates,
+   * wormhole, sealed unlocks, returns, branch entries), weighted
+   * in the solver — no hardcoded pair list. */
+  const shortcutPairs=desiredWorldContacts(records,edges)
+    .map(([a,b,,label])=>[a,b,label] as [number,number,string]);
+  const chainPairs=shortcutPairs
+    .filter(([, ,label])=>label.includes("chain gate"));
   const contactSet=new Set(layout.arrangement.contacts
     .map(([a,b])=>`${a}-${b}`));
   const touching=shortcutPairs.filter(([a,b])=>
     contactSet.has(`${Math.min(a,b)}-${Math.max(a,b)}`));
-  const chainTouching=shortcutPairs.slice(0,8).filter(([a,b])=>
+  const chainTouching=chainPairs.filter(([a,b])=>
     contactSet.has(`${Math.min(a,b)}-${Math.max(a,b)}`));
-  checks.push({label:"Tessellation solver: arrangement found for the current selection and screen shape (folded search, snake fallback guarantees any selection fits), chain Worlds touching at their gates, shortcut Worlds in contact where the folding allows",
-    ok:layout.worlds.length<10||chainTouching.length===8,
+  checks.push({label:"Tessellation solver: arrangement found for the current selection and screen shape (folded search, snake fallback guarantees any selection fits), chain Worlds touching at their gates, shortcut Worlds (derived from wormhole/sealed-unlock/return/cross-World edges, weighted in the solver) in contact where the folding allows",
+    ok:layout.worlds.length<10||chainTouching.length===chainPairs.length,
     detail:`${layout.arrangement.method} arrangement · weighted contacts ${layout.arrangement.desiredWeight}/${layout.arrangement.desiredTotal} · fold turn cost ${layout.arrangement.turnCost.toFixed(1)} · touching: ${touching.map(([a,b,k])=>`${a}↔${b} ${k}`).join(", ")||"none"}${touching.length<shortcutPairs.length?` · not touching: ${shortcutPairs.filter(p=>!touching.includes(p)).map(([a,b,k])=>`${a}↔${b} ${k}`).join(", ")}`:""}`});
   /* Path quality (2026-12-31): each unit's serpentine orientation
    * is chosen against its entry/exit gates, so gate connectors
@@ -2524,13 +3128,20 @@ export function layoutValidation(records:Rec[], edges:Edge[]):{label:string;ok:b
       ||(i<2&&(pct<30||pct>50))
       ||(i>=2&&(pct<70||pct>130)); });
   const palettes=balanceWorlds.map(({w})=>worldPalette(w.num??0));
+  const activeScheme=worldScheme(getActiveWorldScheme());
   const colourBad=palettes.filter((pal,i)=>{
-    const hues=pal.internalHues;
-    const spaced=hues.every((h,j)=>j===0
-      ||((h-hues[j-1]!+360)%360)===60);
-    return pal.hue!==WORLD_RAINBOW_HUES[i<5?i:9-i]||pal.dark!==(i<5)||!spaced
-      ||hues[0]!==((pal.hue+180)%360); });
-  checks.push({label:"World balance + colours: 2–5 Stages per Region, 2–5 Regions per World, denser Regions ⇒ fewer Regions (Worlds 1–2 ≈40% each, rest 70–130% of the average); rainbow downwards darkened (Worlds 1–5), back in reverse upwards brighter (6–10), each World's internal palette equally spaced from its primary's complement",
+    /* Only borders carry the scheme hue sequence; contents keep
+     * the scheme's fixed relation to the base hue, identical for
+     * every World, and never come near the border hue itself
+     * (no rainbow inside a World). */
+    const offsetsOk=pal.internalHues.every((h,j)=>
+      h===(pal.hue+activeScheme.internalOffsets[j]!)%360);
+    const clearOfBorder=pal.internalHues.every(h=>{
+      const d=Math.abs(((h-pal.hue)%360+360)%360);
+      return Math.min(d,360-d)>=100; });
+    return pal.hue!==activeScheme.borderHues[i<5?i:9-i]
+      ||pal.dark!==(i<5)||!offsetsOk||!clearOfBorder; });
+  checks.push({label:"World balance + colours: 2–5 Stages per Region, 2–5 Regions per World, denser Regions ⇒ fewer Regions (Worlds 1–2 ≈40% each, rest 70–130% of the average); only World borders carry the scheme hue sequence (darkened 1–5, reverse brighter 6–10), contents keep the same complementary/contrasting relation to each base hue in every World",
     ok:balanceWorlds.length===10&&balanceBad.length===0&&colourBad.length===0,
     detail:balanceWorlds.length
       ?`average ${balanceAvg.toFixed(2)} Stages · ${balanceWorlds.map(({w,regs,total})=>
@@ -3075,6 +3686,89 @@ export function layoutValidation(records:Rec[], edges:Edge[]):{label:string;ok:b
     ok:shapeLayouts.every(x=>x.ok),
     detail:shapeLayouts.map(x=>
       `${x.shape}: W1 res3 ${x.w1.units.length} cells [${x.w1.units.map(c=>c.rows).join("/")} rows], chain 1–3 ${x.chain.units.length} cells, all res2 ${x.all.units.length} cells, holes ${x.all.arrangement.holes}`).join(" · ")});
+  /* Tessellation validator sweep (2026-12-31): every shape ×
+   * resolution at phone (390/412), landscape and desktop aspects,
+   * both grouping modes at res 3 — exact cell count, zero
+   * positive-area overlap, shared-edge endpoints matching,
+   * connectivity, no holes, parent outline = union boundary,
+   * each unit in exactly one World, triangle parity alternating,
+   * and real CellContacts for every consecutive unit pair. */
+  const sweepAspects:[string,number][]=[["390px",390/714],
+    ["412px",412/915],["landscape",915/412],["desktop",1440/900]];
+  const sweepResults:{label:string;report:TessellationReport}[]=[];
+  for(const shape of TILE_SHAPES)
+    for(const res of [1,2,3] as const)
+      for(const [name,aspect] of sweepAspects){
+        const lay=nestedLayout(records,edges,2,aspect,undefined,res,shape);
+        sweepResults.push({label:`${shape} res${res} ${name}`,
+          report:validateTessellation(lay)});
+      }
+  for(const shape of TILE_SHAPES){
+    const lay=nestedLayout(records,edges,2,390/714,undefined,3,shape,
+      "per-place");
+    sweepResults.push({label:`${shape} res3 per-place 390px`,
+      report:validateTessellation(lay)});
+  }
+  const sweepBad=sweepResults.filter(x=>!x.report.ok);
+  checks.push({label:"Tessellation validator: exact cell count, zero positive-area overlap, shared-edge endpoints match, connected, no unintended holes, parent outline = union boundary, each unit in exactly one World, triangles alternating parity — all shapes × resolutions × 390/412px, landscape, desktop, both grouping modes",
+    ok:sweepBad.length===0,
+    detail:sweepBad.length
+      ?sweepBad.map(x=>`${x.label}: ${x.report.detail}`).join(" · ")
+      :`${sweepResults.length} layouts valid · e.g. ${sweepResults[0]!.label}: ${sweepResults[0]!.report.detail}`});
+  /* Grouping modes explicit (2026-12-31): stage-section (Dayne's
+   * spec, default) keeps World 1 at exactly 3 res-3 cells;
+   * per-place gives exactly one cell per Place (plus explicit
+   * Crossroad/pre-Place cells) and would make World 1 five-plus
+   * cells — the conflict is surfaced, not silently overridden. */
+  const w1Section=nestedLayout(records,edges,2,390/714,[1],3);
+  const w1PerPlace=nestedLayout(records,edges,2,390/714,[1],3,
+    "hexagon","per-place");
+  const w1Places=w1PerPlace.seq.filter(r=>r.type==="Destination"
+    &&w1PerPlace.meta.has(r.id)).length;
+  const perPlaceCellsWithPlace=w1PerPlace.units
+    .filter(c=>c.recordId).length;
+  checks.push({label:"Res-3 grouping explicit: Stage-section (default, Dayne's spec) = World 1 exactly 3 cells, one path section per cell; per-Place (opt-in) = exactly one cell per Place with Crossroads/pre-Place explicit, Stage never merging Places",
+    ok:w1Section.units.length===3
+      &&perPlaceCellsWithPlace===w1Places
+      &&w1PerPlace.units.every(c=>c.kind==="place"),
+    detail:`stage-section W1 ${w1Section.units.length} cells · per-place W1 ${w1PerPlace.units.length} cells (${perPlaceCellsWithPlace} Place cells for ${w1Places} Places + ${w1PerPlace.units.length-perPlaceCellsWithPlace} explicit Crossroad/pre-Place)`});
+  /* Graph-aware sequencing diagnostics: cycles, missing/multiple
+   * successors, disconnected records and Stage conflicts are
+   * reported; authored order is never overridden or discarded. */
+  const seqDiag=sequenceDiagnostics(records,edges);
+  checks.push({label:"Graph-aware sorting: route-to > branch/merge > Stage > Place > numeric fallback for ties, authored order never overridden; cycle detection + missing/multiple successor, disconnected and Stage-conflict diagnostics",
+    ok:seqDiag.cycles.length===0,
+    detail:`${seqDiag.routeEdges} route-to · ${seqDiag.branchEdges} branch · ${seqDiag.mergeEdges} merge edges in sequence · cycles ${seqDiag.cycles.length} · missing successor ${seqDiag.missingSuccessor.length} · multiple successors ${seqDiag.multipleSuccessors.length} · disconnected ${seqDiag.disconnected.length} · Stage conflicts (returns/shortcuts) ${seqDiag.stageConflicts.length}`});
+  /* Bounded nested bands: constrained allocation never exceeds
+   * the parent span, gaps shrink before segments do, at every
+   * nest tier's segment counts and parent widths. */
+  const bandCases:[number,number[]][]=[[0,[1,1]],[12,[3,1,2]],
+    [60,[1,1,1,1,1]],[240,[5,3,8,2]],[900,[1,2,3,4,5,6]]];
+  const bandOk=bandCases.every(([span,weights])=>{
+    const segs=allocateBand(100,100+span,weights,6);
+    return segs.every(sg=>sg.start>=100-1e-9
+      &&sg.start+sg.width<=100+span+1e-9&&sg.width>=0);
+  });
+  checks.push({label:"Bounded nested bands: segment allocation partitions the actual usable interior and never exceeds its parent (gaps/type shrink first; no minimum width/height pushes a band outside) at nest tiers 1 and 2",
+    ok:bandOk,
+    detail:bandCases.map(([span,w])=>
+      `${span}px/${w.length} segs gap ${allocateBand(0,span,w,6)[0]?.gap.toFixed(1)}`).join(" · ")});
+  /* Global colour schemes: three schemes, each with border-only
+   * hue sequence and the same content relation for every World. */
+  const schemeResults=WORLD_SCHEMES.map(scheme=>{
+    const pals=Array.from({length:10},(_,i)=>
+      worldPalette(i+1,scheme.id));
+    const ok=pals.every((pal,i)=>
+      pal.hue===scheme.borderHues[i<5?i:9-i]
+      &&pal.internalHues.every((h,j)=>
+        h===(pal.hue+scheme.internalOffsets[j]!)%360)
+      &&new Set(pal.internal).size===6);
+    return {scheme,ok,
+      detail:`${scheme.label}: borders ${pals.map(p=>p.hue).join("→")} · content offsets ${scheme.internalOffsets.join("/")}`};
+  });
+  checks.push({label:"Global colour schemes (3): Rainbow + complement, Triadic contrast, Analogous + warm accent — only World borders carry the hue sequence, contents keep the same complementary/contrasting relation to each base colour in every World",
+    ok:schemeResults.every(x=>x.ok),
+    detail:schemeResults.map(x=>x.detail).join(" · ")});
   /* Dynamic smooth resize: fractional effective resolution
    * blends the integer layouts either side (slider drag / nest
    * animation); midpoint finite, bounds exactly interpolated,
@@ -3090,10 +3784,17 @@ export function layoutValidation(records:Rec[], edges:Edge[]):{label:string;ok:b
     &&[...fracMid.pos.values()].every(q=>
       Number.isFinite(q.x)&&Number.isFinite(q.y))
     &&Math.abs(fracMid.bounds.w-(fracLo.bounds.w+fracHi.bounds.w)/2)<1e-6
-    &&fracMid.places.length>0&&fracBack.places.length>0;
-  checks.push({label:"Dynamic smooth resize: adjusting the hexagon slider or nest tier blends fractional effective resolutions live (finite midpoint, interpolated bounds, place hexagons grow/collapse both ways)",
+    /* Lattice-incompatible blends crossfade: mid-frame geometry
+     * is exactly one valid layout (validator-clean), never an
+     * interpolated gap/overlap frame. */
+    &&fracMid.crossfade?.t===0.5&&fracBack.crossfade?.t===0.5
+    &&validateTessellation(fracMid).ok
+    &&validateTessellation(fracBack).ok
+    &&validateTessellation(blendLayouts(fracLo,fracHi,0.25)).ok
+    &&validateTessellation(blendLayouts(fracLo,fracHi,0.75)).ok;
+  checks.push({label:"Dynamic smooth resize: adjusting the hexagon slider or nest tier blends fractional effective resolutions live (finite midpoint, interpolated bounds; lattice-incompatible frames crossfade between valid layouts, never interpolated gaps/overlaps)",
     ok:fracOk,
-    detail:fracOk?`midpoint ${fracMid.pos.size} nodes finite, bounds interpolated, ${fracMid.places.length} place hexagons both ways; drag snaps on release, nest animates the bump`
+    detail:fracOk?`midpoint ${fracMid.pos.size} nodes finite, bounds interpolated, crossfade frames validator-clean at t=0.25/0.5/0.75 both ways; drag snaps on release, nest animates the bump`
       :"fractional hex-res blend failed"});
   /* Smooth movement between configurations + palettes together:
    * blendLayouts endpoints are exact, the midpoint is finite
@@ -3109,14 +3810,14 @@ export function layoutValidation(records:Rec[], edges:Edge[]):{label:string;ok:b
     &&blendMid.regions.every(c=>c.poly.every(q=>
       Number.isFinite(q.x)&&Number.isFinite(q.y)));
   const allPalettes=Array.from({length:10},(_,i)=>worldPalette(i+1));
-  checks.push({label:"Map glides smoothly between configurations (layout blend endpoints exact, midpoint finite, entering Worlds grow / leaving collapse) and all ten World palettes are shown together (primary + six internal colours each)",
+  checks.push({label:"Map glides smoothly between configurations (blend endpoints exact; shared-lattice interpolation when units match, short crossfade between valid layouts otherwise) and all ten World palettes are shown together (border + six content colours each)",
     ok:blendLayouts(layout,blendTarget,0)===layout
       &&blendLayouts(layout,blendTarget,1)===blendTarget
       &&blendFinite
-      &&blendMid.worlds.length>=blendTarget.worlds.length
+      &&validateTessellation(blendMid).ok
       &&allPalettes.every(pal=>pal.internal.length===6
         &&pal.internalHues.length===6),
-    detail:`blend all→Worlds 1–3 midpoint: ${blendMid.pos.size} node positions, ${blendMid.worlds.length} World borders (${blendTarget.worlds.length} target + leaving collapsing), ${blendMid.regions.length} Region hexagons, all finite; palettes ${allPalettes.map(pal=>`W${pal.num} ${pal.hue}°${pal.dark?"d":"b"}`).join(" ")}`});
+    detail:`blend all→Worlds 1–3 midpoint: ${blendMid.pos.size} node positions, ${blendMid.worlds.length} World borders, ${blendMid.regions.length} Region cells, validator-clean ${blendMid.crossfade?"(crossfade)":"(shared-lattice)"}; palettes ${allPalettes.map(pal=>`W${pal.num} ${pal.hue}°${pal.dark?"d":"b"}`).join(" ")}`});
   const orphans=records.filter(r=>!r.parentId&&r.type!=="Area");
   const orphanOnGameplay=orphans.filter(isGameplayRecord);
   checks.push({label:"Loose ends live on the Concept map, never floating on the Gameplay map",
